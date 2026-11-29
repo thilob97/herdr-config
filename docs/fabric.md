@@ -17,9 +17,10 @@ Konzept: `docs/concept.md`. Wer davon abweicht, ändert zuerst diese Datei.
 | Worktrees | `~/.herdr/worktrees/<repo-basename>/<branch-slug>`; neue Branches `heddle/T-…`, bestehende `fab/T-…` bleiben | — |
 | Vorschau-Home | `/tmp/heddle-preview/<ID>/` (Home, User-Home, HEDDLE_HOME; eigener Core) | — |
 | Orchestrator-Arbeitsordner | `~/.herdr/fabric-orchestrator/` (bekommt `AGENTS.md` aus dem Prompt `prompts/orchestrator.md` in SQLite bei jedem Start) | — |
+| Konfiguration | `~/.config/heddle/config.toml` (`HEDDLE_CONFIG`) | nicht in Git |
 | launchd-Agent `heddle tick` (macOS) | `~/Library/LaunchAgents/dev.heddle.tick.plist`; legt der erste `heddle`-Aufruf idempotent an, `HEDDLE_TICK_AUTOSTART=0` schaltet ab, `HEDDLE_LAUNCH_AGENTS_DIR` lenkt das Verzeichnis um; der Auftrag trägt immer das Standard-Home und ist nicht an ein abweichendes `HEDDLE_HOME` gebunden | — |
 
-Live läuft nur ein installierter heddle-Release (`make install` im heddle-Repo, sauberer Stand mit Tag). launchd-Wächter, `autopilot start` und Workflow-Aktionen vom Typ `heddle` zeigen auf das laufende heddle. Die Mods rufen immer `${home()}/.local/bin/heddle` auf.
+Live läuft nur ein installierter heddle-Release (Installer `install.sh` aus dem heddle-Repo nach `~/.local/bin/heddle`; Update = Installer erneut ausführen). Betriebs-Einstellungen (Datenordner, Sperr-Timeout, Wächter-Autostart, Claude-/omp-Pfade …) stehen in `~/.config/heddle/config.toml` (`heddle config show|init`); gesetzte `HEDDLE_*`-Variablen haben Vorrang. launchd-Wächter, `autopilot start` und Workflow-Aktionen vom Typ `heddle` zeigen auf das laufende heddle. Die Mods rufen immer `${home()}/.local/bin/heddle` auf.
 
 **Einrichtung.** `heddle settings set attachment_cache ~/.config/herdr-app/data/heddle-cache --from mensch` legt den Anhang-Cache unter das App-Verzeichnis; nur dort kann `image()` Bilder laden. Die Lesemodelle tragen danach absolute Pfade unter `~/.config/herdr-app/data/heddle-cache/<ID>/<datei>`.
 
