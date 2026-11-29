@@ -15,7 +15,7 @@ function templateList(app, cx, t) {
     return v_flex().w(LIST).min_w(LIST).h_full().border_r(1).border_color(t.border)
       .child(ui.emptyState(t, {
         title: "Keine Vorlagen",
-        text: "fab liefert die Liste über `template list --json`.",
+        text: "heddle liefert die Liste über `template list --json`.",
       }));
   }
   return v_flex()
@@ -89,7 +89,7 @@ function editorPane(app, cx, t) {
           ? ui.editor(t, app.templateEditor, { fill: true })
           : ui.loading(t, "Vorlage wird geladen …"))
         .child(ui.hint(t,
-          "Markdown. `{satz}` wird beim Anlegen durch den Satz des Tickets ersetzt; Speichern schreibt die Datei über `fab template set`.")),
+          "Markdown. `{satz}` wird beim Anlegen durch den Satz des Tickets ersetzt; Speichern schreibt die Datei über `heddle template set`.")),
     );
 }
 

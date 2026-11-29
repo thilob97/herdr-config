@@ -4,7 +4,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createReader, logText, parseRows, sqlQuote } from "../db.js";
+import { createReader, dataDir, databasePath, logText, parseRows, sqlQuote } from "../db.js";
+
+test("Datenordner und Datenbank liegen unter ~/.local/share/heddle", () => {
+  assert.equal(dataDir("/Users/x"), "/Users/x/.local/share/heddle");
+  assert.equal(dataDir("/Users/x/"), "/Users/x/.local/share/heddle");
+  assert.equal(databasePath("/Users/x"), "/Users/x/.local/share/heddle/heddle.db");
+});
 
 test("sqlQuote verdoppelt einfache Anführungszeichen", () => {
   assert.equal(sqlQuote("index"), "'index'");
@@ -44,14 +50,14 @@ test("createReader liest read_models, meta und Log über sqlite3", async () => {
   };
   const db = createReader(run);
 
-  assert.equal(await db.readModel("/x/fabric.db", "index"), '{"tickets":[]}');
-  assert.equal(await db.metaValue("/x/fabric.db", "rev"), "7");
-  assert.equal(logText(await db.autopilotLog("/x/fabric.db", 50)), "alt\nneu");
+  assert.equal(await db.readModel("/x/heddle.db", "index"), '{"tickets":[]}');
+  assert.equal(await db.metaValue("/x/heddle.db", "rev"), "7");
+  assert.equal(logText(await db.autopilotLog("/x/heddle.db", 50)), "alt\nneu");
 
   assert.equal(calls.length, 3);
   for (const call of calls) {
     assert.equal(call.command, "/usr/bin/sqlite3");
-    assert.deepEqual(call.args.slice(0, 6), ["-json", "-cmd", ".timeout 3000", "-cmd", "PRAGMA query_only=ON", "/x/fabric.db"]);
+    assert.deepEqual(call.args.slice(0, 6), ["-json", "-cmd", ".timeout 3000", "-cmd", "PRAGMA query_only=ON", "/x/heddle.db"]);
   }
   assert.match(calls[0].args[3], /WHERE key = 'index'/);
   assert.match(calls[1].args[3], /meta/);
@@ -60,10 +66,10 @@ test("createReader liest read_models, meta und Log über sqlite3", async () => {
 
 test("createReader meldet Fehler und fehlende Zeilen als null", async () => {
   const db = createReader(async () => ({ code: 1, stdout: "", stderr: "no such table: meta" }));
-  await assert.rejects(() => db.metaValue("/x/fabric.db", "rev"), /no such table/);
+  await assert.rejects(() => db.metaValue("/x/heddle.db", "rev"), /no such table/);
 
   const empty = createReader(async () => ({ code: 0, stdout: "" }));
-  assert.equal(await empty.readModel("/x/fabric.db", "index"), null);
-  assert.equal(await empty.metaValue("/x/fabric.db", "rev"), null);
-  assert.deepEqual(await empty.autopilotLog("/x/fabric.db"), []);
+  assert.equal(await empty.readModel("/x/heddle.db", "index"), null);
+  assert.equal(await empty.metaValue("/x/heddle.db", "rev"), null);
+  assert.deepEqual(await empty.autopilotLog("/x/heddle.db"), []);
 });

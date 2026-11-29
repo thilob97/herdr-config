@@ -1,6 +1,6 @@
-// Lesezugriff auf fabric.db. Die Seitenleiste liest nur die fertigen Modelle
+// Lesezugriff auf heddle.db. Die Seitenleiste liest nur die fertigen Modelle
 // (`read_models`) und den Änderungszähler (`meta.rev`); geschrieben wird
-// ausschließlich in `fab`. `/usr/bin/sqlite3` läuft mit `-json` und `PRAGMA query_only` und
+// ausschließlich in `heddle`. `/usr/bin/sqlite3` läuft mit `-json` und `PRAGMA query_only` und
 // liefert ein JSON-Array, bei leerem Ergebnis nichts. Reine Teile bleiben ohne
 // "herdr"-Import testbar.
 
@@ -9,6 +9,16 @@ export const SQLITE = "/usr/bin/sqlite3";
 // das Öffnen dann mit „unable to open database file (14)“. `query_only`
 // verbietet Schreiben ebenso, `.timeout` wartet kurz auf Schreiber.
 export const SQLITE_ARGS = ["-json", "-cmd", ".timeout 3000", "-cmd", "PRAGMA query_only=ON"];
+
+/** Datenordner des CLI: `$HEDDLE_HOME`, Standard `~/.local/share/heddle`. */
+export function dataDir(home) {
+  return `${String(home ?? "").replace(/\/+$/, "")}/.local/share/heddle`;
+}
+
+/** Datenbankdatei des CLI: `<Datenordner>/heddle.db`. */
+export function databasePath(home) {
+  return `${dataDir(home)}/heddle.db`;
+}
 
 /** SQL-Stringliteral; nur so gebaute Werte dürfen in Abfragen stehen. */
 export function sqlQuote(value) {

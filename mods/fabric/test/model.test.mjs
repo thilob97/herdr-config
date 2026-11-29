@@ -12,7 +12,6 @@ import "./window-body.test.mjs";
 
 import {
   groupByStage, mentionSegments, sortInbox, inboxRetry, lessonArgs, timelineFeed, eventSummary, relativeTime,
-  attachmentPaths, imageRefs,
   PAGE_WORDS, pageWord, roleLabel, promptKindWord, actorLabel,
   STAGES, STATUS_WORDS, INBOX_WORDS, EVENT_WORDS,
   stallLabel, stallReason,
@@ -159,7 +158,7 @@ test("Zeitverlauf: Ereignisarten werden zu unterscheidbaren Sätzen", () => {
   assert.equal(flow.verb, "führte aus");
   assert.equal(flow.detail, "main-pruefen");
   assert.equal(eventSummary({ kind: "decision", actor: "mensch", text: "so" }).verb, "entschied");
-  assert.equal(eventSummary({ kind: "alarm", actor: "fab", text: "main rot" }).verb, "meldete");
+  assert.equal(eventSummary({ kind: "alarm", actor: "heddle", text: "main rot" }).verb, "meldete");
 });
 
 test("Verlaufsende: Text, Kopfzeile, zwei Kommentare, fremde Weckzeilen zählen nicht", async () => {
@@ -239,7 +238,7 @@ test("Zielbegriffe: Seiten und Ticket-Stufen tragen die Wörter der Begriffstabe
   assert.equal(INBOX_WORDS.decision, "Entscheidung");
   assert.equal(EVENT_WORDS.flow, "Workflow");
   assert.equal(actorLabel("flow"), "Workflow");
-  assert.equal(actorLabel("fab"), "Fabric");
+  assert.equal(actorLabel("heddle"), "Fabric");
 });
 
 // Ausdruck hinter `const|let|var <name> =` bis zum Semikolon auf oberster
@@ -352,21 +351,21 @@ test("Seitenköpfe: keine PAGE_WORDS-Literale, auch nicht über Titelvariablen",
   assert.deepEqual(missing, [], `Seiten ohne PAGE_WORDS-Eintrag: ${missing.join(", ")}`);
 });
 
-test("Sitzungen finden ihr Terminal über Adresse, sonst über fab-<agent>-<id>", () => {
+test("Sitzungen finden ihr Terminal über Adresse, sonst über heddle-<agent>-<id>", () => {
   const sessions = [
-    { agent: "zap", terminal: "t80", name: "fab-zap-t-1" },
-    { agent: "ada", terminal: "weg", name: "fab-ada-t-1" },
-    { agent: "bo", name: "fab-bo-t-1" },
+    { agent: "zap", terminal: "t80", name: "heddle-zap-t-1" },
+    { agent: "ada", terminal: "weg", name: "heddle-ada-t-1" },
+    { agent: "bo", name: "heddle-bo-t-1" },
     { agent: "cy", terminal: "t88" },
     { agent: "di" },
     { agent: "ed" },
   ];
   const terminals = [
-    { address: "t80", name: "fab-zap-t-1", state: "live", status: "working" },
-    { address: "t81", name: "fab-ada-t-1", state: "live", status: "done" },
-    { address: "t82", name: "fab-bo-t-1", state: "exited", status: "done" },
+    { address: "t80", name: "heddle-zap-t-1", state: "live", status: "working" },
+    { address: "t81", name: "heddle-ada-t-1", state: "live", status: "done" },
+    { address: "t82", name: "heddle-bo-t-1", state: "exited", status: "done" },
     { address: "t88", name: "fremd", state: "live", status: "working" },
-    { address: "t83", name: "fab-di-t-1", state: "live" },
+    { address: "t83", name: "heddle-di-t-1", state: "live" },
   ];
   const agentRows = [
     { address: "t80", status: "blocked" },
@@ -390,7 +389,7 @@ test("Sitzungen finden ihr Terminal über Adresse, sonst über fab-<agent>-<id>"
   // `agents()` hat Vorrang vor dem Status aus `terminals()`.
   assert.equal(chips[0].status, "blocked");
   assert.equal(chips[0].tooltip, "wartet auf Freigabe – klicken zum Öffnen");
-  assert.match(chips[2].tooltip, /fab-bo-t-1 ist beendet/);
+  assert.match(chips[2].tooltip, /heddle-bo-t-1 ist beendet/);
   assert.match(chips[3].tooltip, /arbeitet · klicken zum Öffnen/);
   assert.deepEqual(sessionChips(null), []);
 });
@@ -417,7 +416,7 @@ test("Statusübergänge: done nur über Abnehmen, dropped lässt sich wieder öf
   );
   assert.deepEqual(statusOptions("dropped").map((option) => option.key), ["dropped", "draft"]);
 
-  // „Verworfen“ öffnet immer den Dialog (fab drop); andere Wechsel nicht.
+  // „Verworfen“ öffnet immer den Dialog (heddle drop); andere Wechsel nicht.
   assert.deepEqual(
     statusOptions("draft").filter((option) => option.drop).map((option) => option.key),
     ["dropped"],
@@ -741,7 +740,7 @@ test("Nackte URLs werden zu Links, Satzzeichen bleiben Text", async () => {
 test("Erwähnungen wirken auch neben Links und Bildverweisen", async () => {
   const { plainMentionMarkdown, wakeTargets, mentionedNames } = await import("../model.js");
   assert.equal(
-    plainMentionMarkdown("@ada siehe https://example.com/x und ![Plan](data/fabric/attachments/T-1/plan.png)"),
+    plainMentionMarkdown("@ada siehe https://example.com/x und ![Plan](/Users/x/.local/share/heddle/cache/attachments/T-1/plan.png)"),
     "**@ada** siehe <https://example.com/x> und Plan",
   );
   assert.equal(
@@ -755,12 +754,12 @@ test("Erwähnungen wirken auch neben Links und Bildverweisen", async () => {
     "keine geordnete Liste aus Kommentartext",
   );
   assert.equal(plainMentionMarkdown("3. Punkt"), "3\\. Punkt");
-  const text = "@ada siehe https://example.com/x und ![Plan](data/fabric/attachments/T-1/plan.png)";
+  const text = "@ada siehe https://example.com/x und ![Plan](/Users/x/.local/share/heddle/cache/attachments/T-1/plan.png)";
   assert.deepEqual(mentionedNames(text), ["ada"]);
   assert.deepEqual(wakeTargets(text, ["ada", "zap"], "zap"), [{ name: "ada", kind: "wake" }]);
 });
 
-test("Bildverweise: relative Pfade, Alt-Text, kein Dedupe, Anhang einfügen", async () => {
+test("Bildverweise: absolute Cache-Pfade, Alt-Text, kein Dedupe, Anhang einfügen", async () => {
   const {
     IMAGE_TYPES, IMAGE_HINT, isImagePath, imageRefs, stripImages, insertAttachment,
   } = await import("../model.js");
@@ -768,20 +767,21 @@ test("Bildverweise: relative Pfade, Alt-Text, kein Dedupe, Anhang einfügen", as
   assert.deepEqual(IMAGE_TYPES, ["png", "jpg", "jpeg", "gif", "webp"]);
   assert.equal(IMAGE_HINT, "png, jpg, jpeg, gif, webp");
 
-  assert.equal(isImagePath("data/fabric/attachments/T-1/plan.PNG"), true);
+  assert.equal(isImagePath("/Users/x/.local/share/heddle/cache/attachments/T-1/plan.PNG"), true);
   assert.equal(isImagePath("bild.webp?raw=1#oben"), true);
   assert.equal(isImagePath("notiz.txt"), false);
   assert.equal(isImagePath("notes/bild"), false);
   assert.equal(isImagePath("https://example.com/x.png"), false);
 
-  const md = "![Plan](data/fabric/attachments/T-1/plan.png)";
+  const md = "![Plan](/Users/x/.local/share/heddle/cache/attachments/T-1/plan.png)";
   assert.deepEqual(
     imageRefs(`${md} und ${md} ![fern](https://x/y.png) ![notiz](notiz.txt) ![absolut](/tmp/x.png)`),
     [
-      { alt: "Plan", path: "data/fabric/attachments/T-1/plan.png", markdown: md },
-      { alt: "Plan", path: "data/fabric/attachments/T-1/plan.png", markdown: md },
+      { alt: "Plan", path: "/Users/x/.local/share/heddle/cache/attachments/T-1/plan.png", markdown: md },
+      { alt: "Plan", path: "/Users/x/.local/share/heddle/cache/attachments/T-1/plan.png", markdown: md },
+      { alt: "absolut", path: "/tmp/x.png", markdown: "![absolut](/tmp/x.png)" },
     ],
-    "Doppelte bleiben erhalten, Fremdes fällt weg",
+    "Doppelte bleiben erhalten, nur echte Bildpfade zählen",
   );
 
   assert.equal(stripImages(`a ${md} b ![x](q.jpg)`), "a Plan b x");
@@ -946,12 +946,16 @@ test("Orchestrator: arbeitet ist nicht wartet; Live-Terminal hat Vorrang", async
   assert.equal(orchestratorColorKey({ live: true, status: "working" }), "working");
   assert.equal(orchestratorColorKey({ live: true, status: "blocked" }), "blocked");
   const live = liveOrchestrator({ started_at: 1 }, [
-    { address: "t90", name: "fab-orchestrator", state: "live", status: "blocked" },
+    { address: "t90", name: "heddle-alpha-orchestrator", state: "live", status: "blocked" },
   ]);
   assert.deepEqual([live.live, live.terminal, live.status, live.started_at], [true, "t90", "blocked", 1]);
+  const global = liveOrchestrator({ live: true, status: "idle" }, [
+    { address: "t90", name: "heddle-orchestrator", state: "live", status: "blocked" },
+  ]);
+  assert.deepEqual([global.live, global.terminal], [true, undefined], "globaler Name zählt nicht");
   const team = liveOrchestrator({ started_at: 2 }, [
-    { address: "t91", name: "fab-zweit-orchestrator", state: "live", status: "working",
-      labels: { "fab.role": "orchestrator", "fab.team": "zweit" } },
+    { address: "t91", name: "heddle-zweit-orchestrator", state: "live", status: "working",
+      labels: { "heddle.role": "orchestrator", "heddle.team": "zweit" } },
   ]);
   assert.deepEqual([team.live, team.terminal, team.status], [true, "t91", "working"]);
 });
@@ -959,13 +963,13 @@ test("Orchestrator: arbeitet ist nicht wartet; Live-Terminal hat Vorrang", async
 test("Live-Sessions eines Agenten kommen aus den Terminals", async () => {
   const { liveAgentSessions } = await import("../model.js");
   const rows = liveAgentSessions("zap", [
-    { address: "t80", name: "fab-zap-t-4", state: "live", status: "working", labels: { "fab.agent": "zap" } },
-    { address: "t81", name: "fab-ada-t-5", state: "live", status: "idle", labels: { "fab.agent": "ada" } },
-    { address: "t82", name: "fab-zap-t-9", state: "exited", status: "done", labels: {} },
+    { address: "t80", name: "heddle-zap-t-4", state: "live", status: "working", labels: { "heddle.agent": "zap" } },
+    { address: "t81", name: "heddle-ada-t-5", state: "live", status: "idle", labels: { "heddle.agent": "ada" } },
+    { address: "t82", name: "heddle-zap-t-9", state: "exited", status: "done", labels: {} },
   ]);
   assert.deepEqual(rows, [
-    { name: "fab-zap-t-4", terminal: "t80", status: "working" },
-    { name: "fab-zap-t-9", terminal: "t82", status: "exited" },
+    { name: "heddle-zap-t-4", terminal: "t80", status: "working" },
+    { name: "heddle-zap-t-9", terminal: "t82", status: "exited" },
   ]);
 });
 
@@ -1505,7 +1509,7 @@ test("teamSaveArgs verlangt Repos, Mitglieder und einen Prüfer aus dem Team", a
   assert.equal(teamSaveArgs(TEAM, { ...base, repos: [] }).error, "Team braucht mindestens ein Repo.");
   assert.equal(teamSaveArgs(TEAM, { ...base, members: [] }).error, "Team braucht mindestens ein Mitglied.");
   assert.equal(teamSaveArgs(TEAM, { ...base, reviewer: "" }).error, "Bitte eine Prüferin oder einen Prüfer wählen.");
-  // Ein Prüfer außerhalb der Mitglieder geht an fab; dort kommt die Meldung her.
+  // Ein Prüfer außerhalb der Mitglieder geht an heddle; dort kommt die Meldung her.
   assert.equal(teamSaveArgs(TEAM, { ...base, reviewer: "bo" }).error, undefined);
   assert.equal(teamSaveArgs(TEAM, { ...base, max_sessions: 0 }).error, "Sitzungen müssen zwischen 1 und 16 liegen.");
   assert.equal(teamSaveArgs(TEAM, { ...base, members: [{ blueprint: "zap" }, { blueprint: "ada", max_cost: "viel" }] }).error,
@@ -1562,7 +1566,7 @@ test("teamAddArgs baut die Kommandozeile für ein neues Team", async () => {
     "--max-sessions=6",
     "--from=mensch",
   ]);
-  // Das Orchestrator-Prompt wählt fab selbst.
+  // Das Orchestrator-Prompt wählt heddle selbst.
   assert.equal(plan.args.some((arg) => arg.startsWith("--orchestrator-prompt")), false);
 });
 
@@ -1729,8 +1733,8 @@ test("diffArgs und diffFileArgs bauen die Kommandozeile", async () => {
 
   assert.deepEqual(diffArgs("T-29"), ["diff", "T-29", "--json"]);
   assert.deepEqual(diffArgs("T-29", { file: "" }), ["diff", "T-29", "--json"]);
-  assert.deepEqual(diffArgs("T-29", { file: "fabric/fab/cli.py" }),
-    ["diff", "T-29", "--json", "--file=fabric/fab/cli.py"]);
+  assert.deepEqual(diffArgs("T-29", { file: "internal/cli.go" }),
+    ["diff", "T-29", "--json", "--file=internal/cli.go"]);
   assert.deepEqual(diffFileArgs("T-29", "a b/c.py"), ["diff", "T-29", "--file=a b/c.py"]);
 });
 
@@ -2191,7 +2195,7 @@ test("Workflow-Wörter, letzter Schritt und Knotengrund", () => {
 test("Workflow-Builder: Knoten anlegen, verbinden und löschen", () => {
   assert.deepEqual(FLOW_NODE_TYPES, ["trigger", "agent", "action", "condition", "approval", "end"]);
   assert.deepEqual(FLOW_TRIGGER_TYPES, ["manual", "cron", "ticket_done", "github_issue", "main_red"]);
-  assert.deepEqual(FLOW_ACTION_TYPES, ["shell", "fab", "notify"]);
+  assert.deepEqual(FLOW_ACTION_TYPES, ["shell", "heddle", "notify"]);
   assert.deepEqual(flowNodeTemplate("agent", "a"), {
     id: "a", type: "agent", agent: "", title: "", prompt: "",
   });
@@ -2729,7 +2733,7 @@ const alarmFixture = () => ({
     {
       id: "tick:1764000000000", kind: "tick", at: 1764000060000, since: 1764000000000, ticket: "", run: null,
       step: "", reverted: false, paused: false, reason: "",
-      text: "fab tick seit 2 h nicht gelaufen – Stillstands-Wächter prüfen",
+      text: "heddle tick seit 2 h nicht gelaufen – Stillstands-Wächter prüfen",
       actions: ["ack"],
     },
   ],
@@ -2759,7 +2763,7 @@ test("Alarm-Einträge: Bannertext und Knöpfe je Art, kein Schließen", () => {
   assert.deepEqual(alarmButtonList(entries[1]), ["resume:Pause aufheben", "ack:Quittieren"]);
 
   assert.equal(entries[2].kind, "tick");
-  assert.match(entries[2].text, /fab tick/);
+  assert.match(entries[2].text, /heddle tick/);
   assert.deepEqual(alarmButtonList(entries[2]), ["ack:Quittieren"]);
 
   for (const entry of entries) {
@@ -3099,7 +3103,7 @@ test("Posteingang-Seite: Filter zählen je Art, Zeilen ohne Entscheidungskarten"
   assert.equal(ticketTitle([{ id: "T-1", title: "Erstes" }], "T-9"), "");
 });
 
-test("Befehle: Gruppen, Vorbelegung und argv in der Form, die fab parst", async () => {
+test("Befehle: Gruppen, Vorbelegung und argv in der Form, die heddle parst", async () => {
   const { commandGroups, commandDefaults, commandArgv, commandKey } = await import("../model.js");
   const comment = {
     path: ["comment"], help: "Kommentar schreiben", args: [
@@ -3133,10 +3137,11 @@ test("Befehle: Gruppen, Vorbelegung und argv in der Form, die fab parst", async 
     ["link", "--blocked-by", "T-2", "T-3", "--from", "mensch", "--", "T-1"]);
 });
 
-test("Platzhalter: Fenster kennt dieselben wie fab (prompts.KNOWN)", async () => {
+test("Platzhalter: Fenster kennt die Liste aus dem heddle-Repo", async () => {
   const { PLACEHOLDERS, unknownPlaceholders } = await import("../model.js");
-  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "fabric", "fablib", "prompts.py"), "utf8");
-  const known = source.match(/^KNOWN = \(([\s\S]*?)\)/m)[1].match(/"([a-z_]+)"/g).map((item) => item.slice(1, -1));
+  const known = [
+    "id", "title", "agent", "role", "worktree", "branch", "base", "reviewer", "lessons", "context",
+  ];
   assert.deepEqual(Object.keys(PLACEHOLDERS).sort(), [...known].sort());
   assert.deepEqual(unknownPlaceholders("{lessons} {context} {foo}"), ["foo"]);
 });
@@ -3372,28 +3377,6 @@ test("Repo hinzufügen: Prüfungen vor dem Anlegen", async () => {
   assert.equal(repoAddPlan({ mode: "new", team: "web", parent: "/r", name: "a-b_c.d" }).path, "/r/a-b_c.d");
 });
 
-test("alte Anhangspfade zeigen auf den Cache-Pfad des Lesemodells", () => {
-  const ticket = {
-    id: "T-12",
-    attachments: [
-      {
-        name: "bild.png",
-        path: "data/fabric/attachments/T-12/bild.png",
-        cache_path: "data/fabric/cache/attachments/T-12/1-bild.png",
-      },
-      { name: "ohne-cache.png", path: "data/fabric/attachments/T-12/ohne-cache.png" },
-    ],
-  };
-  const map = attachmentPaths(ticket);
-  assert.equal(map.get("data/fabric/attachments/T-12/bild.png"),
-    "data/fabric/cache/attachments/T-12/1-bild.png");
-  assert.equal(map.get("data/fabric/attachments/T-12/ohne-cache.png"), undefined);
-  assert.equal(map.get("data/fabric/cache/attachments/T-12/1-bild.png"), undefined);
-  assert.deepEqual([...attachmentPaths(null)], []);
-  assert.equal(imageRefs("![bild](data/fabric/cache/attachments/T-12/1-bild.png)")[0].path,
-    "data/fabric/cache/attachments/T-12/1-bild.png");
-});
-
 test("Tickets-Panel: Fabric aus dem fokussierten Pfad, globaler Filter gewinnt", async () => {
   const { fabricForPath, panelFabricScope } = await import("../model.js");
   const teams = [
@@ -3406,7 +3389,7 @@ test("Tickets-Panel: Fabric aus dem fokussierten Pfad, globaler Filter gewinnt",
   assert.equal(fabricForPath(teams, "/r/webshop"), "", "kein Präfix-Fehltreffer");
   assert.equal(fabricForPath(teams, "/r/alt"), "standard");
   assert.equal(fabricForPath(teams, null), "");
-  assert.equal(fabricForPath(teams, "/Users/x/.herdr/worktrees/web/fab-T-1-foo"), "arbeit", "Ticket-Worktree");
+  assert.equal(fabricForPath(teams, "/Users/x/.herdr/worktrees/web/heddle-T-1-foo"), "arbeit", "Ticket-Worktree");
   assert.equal(fabricForPath(teams, "/Users/x/.herdr/worktrees/fremd/zweig"), "");
   assert.equal(panelFabricScope({ global: "", auto: "arbeit" }), "arbeit");
   assert.equal(panelFabricScope({ global: "doku", auto: "arbeit" }), "doku");

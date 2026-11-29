@@ -295,7 +295,7 @@ function detail(app, cx, t) {
     }
     return ui.emptyState(t, {
       title: "Noch kein Lauf",
-      text: "Sobald `fab verify` einen Lauf anlegt, stehen hier Schritte, Log und Ausgabe.",
+      text: "Sobald `heddle verify` einen Lauf anlegt, stehen hier Schritte, Log und Ausgabe.",
       action: ui.button(t, {
         id: "fabric-pipelines-empty-reload",
         label: "Läufe laden",

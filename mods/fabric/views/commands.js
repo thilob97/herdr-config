@@ -1,5 +1,5 @@
-// Seite „Befehle“: jeder `fab`-Befehl als Formular mit Knopf. Der Katalog kommt
-// aus `fab commands --json`, also direkt aus dem argparse-Baum; neue Befehle
+// Seite „Befehle“: jeder `heddle`-Befehl als Formular mit Knopf. Der Katalog kommt
+// aus `heddle commands --json`, also direkt aus dem Befehlskatalog; neue Befehle
 // erscheinen hier ohne Änderung am Fenster.
 
 import { div } from "gpui-kit";
@@ -47,10 +47,10 @@ function listPane(app, t) {
         .when(!groups.length, (el) => el.child(div().p(S.s).text_size(T.xs).text_color(t.dim)
           .child(app.commandCatalog ? "Kein Befehl passt." : "Befehle werden geladen …")))
         .children(groups.map((group) => v_flex().flex_none().w_full().gap(2)
-          // Überschrift nur für Befehle mit Aktionen (fab team add …).
+          // Überschrift nur für Befehle mit Aktionen (heddle team add …).
           .when(group.entries.some((entry) => entry.path.length > 1), (el) => el.child(
             div().px(S.s).pt(S.xs).text_size(T.xs).font_semibold().text_color(t.muted)
-              .child(`fab ${group.name}`)))
+              .child(`heddle ${group.name}`)))
           .children(group.entries.map((entry) => commandRow(app, t, entry))))),
     );
 }
@@ -112,7 +112,7 @@ function outputPanel(app, t) {
     .gap(S.s)
     .child(ui.sectionTitle(t, "Ausgabe", [
       ui.chip(t, result.code === 0 ? "Exit 0" : `Exit ${result.code}`, result.code === 0 ? t.done : t.blocked),
-    ], `fab ${result.argv.join(" ")}`))
+    ], `heddle ${result.argv.join(" ")}`))
     .child(v_flex().w_full().p(S.s).gap(1).rounded(ui.RADIUS.m).bg(t.chrome)
       .when(!shown.length, (el) => el.child(div().text_size(T.xs).text_color(t.dim).child("Keine Ausgabe.")))
       .children(shown.map((line, index) => div().id(`fabric-cmd-out-${index}`).w_full().font_family("monospace")
@@ -126,7 +126,7 @@ function detailPane(app, cx, t) {
   if (!entry) {
     return div().flex_1().min_w(0).child(ui.emptyState(t, {
       title: "Befehl wählen",
-      text: "Links stehen alle fab-Befehle. Jeder lässt sich hier mit seinen Argumenten ausführen.",
+      text: "Links stehen alle heddle-Befehle. Jeder lässt sich hier mit seinen Argumenten ausführen.",
     }));
   }
   const key = model.commandKey(entry);
@@ -137,7 +137,7 @@ function detailPane(app, cx, t) {
     .min_w(0)
     .h_full()
     .min_h(0)
-    .child(ui.detailHeader(t, `fab ${key}`, [
+    .child(ui.detailHeader(t, `heddle ${key}`, [
       ...(entry.danger ? [ui.chip(t, "folgenreich", t.blocked)] : []),
       ui.button(t, {
         id: "fabric-command-run",
@@ -160,7 +160,7 @@ function detailPane(app, cx, t) {
         .child(div().flex_none().w_full().p(S.s).rounded(ui.RADIUS.m).bg(t.chrome)
           .font_family("monospace").text_size(T.xs).whitespace_normal()
           .text_color(built.argv ? t.foreground : t.dim)
-          .child(built.argv ? `fab ${built.argv.join(" ")}` : `Fehlt: ${built.missing.join(", ")}`))
+          .child(built.argv ? `heddle ${built.argv.join(" ")}` : `Fehlt: ${built.missing.join(", ")}`))
         .when(Boolean(app.commandResult && app.commandResult.key === key), (el) => el.child(outputPanel(app, t))),
     );
 }

@@ -51,7 +51,7 @@ function reviewPanel(app, cx, t, id) {
         primary: true,
         busy: app.busy === "accept",
         disabled: Boolean(app.busy) || !state.data?.head,
-        tooltip: "fab accept: mergen, aufräumen, done",
+        tooltip: "heddle accept: mergen, aufräumen, done",
         onClick: (cx) => cx.spawn(async () => { await app.acceptFromInbox(id); }),
       }))));
 }
@@ -105,7 +105,7 @@ function pageRow(app, cx, t, entry, index) {
     .child(
       v_flex().flex_none().w(140).gap(S.s).items_end()
         .child(div().text_size(T.xs).text_color(t.dim)
-          .child(`${entry.from ?? "fab"} · ${model.relativeTime(entry.at)}`)
+          .child(`${entry.from ?? "heddle"} · ${model.relativeTime(entry.at)}`)
           .tooltip(model.absoluteTime(entry.at)))
         .child(h_flex().gap(S.xs)
           .when(entry.kind === "review", (el) => el.child(ui.button(t, {
@@ -127,7 +127,7 @@ function pageRow(app, cx, t, entry, index) {
               id: `fabric-inbox-page-ack-${index}`,
               label: "Quittieren",
               small: true,
-              tooltip: "fab alarm ack",
+              tooltip: "heddle alarm ack",
               onClick: (cx) => cx.spawn(async () => { await app.ackAlarms(); }),
             })
             : ui.button(t, {

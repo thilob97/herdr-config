@@ -55,7 +55,7 @@ function dataCard(app, cx, t) {
         small: true,
         busy: app.busy === "index",
         disabled: Boolean(app.busy),
-        tooltip: "fab index",
+        tooltip: "heddle index",
         onClick: (cx) => app.rebuildIndex(cx),
       }),
     ]),
@@ -89,11 +89,11 @@ function versionCard(app, cx, t) {
   return ui.card(t, [
     ui.sectionTitle(t, "Fabric"),
     infoRow(app, t, "Version", app.version || (app.versionError ? `nicht lesbar: ${app.versionError}` : "wird gelesen …"), { mono: true }),
-    infoRow(app, t, "Datenbank", `${app.dir}/fabric.db`, {
-      copy: `${app.dir}/fabric.db`, mono: true,
+    infoRow(app, t, "Datenbank", app.dbPath(), {
+      copy: app.dbPath(), mono: true,
     }),
-    infoRow(app, t, "CLI", `${app.dir.replace(/\/data\/fabric$/, "")}/fabric/fab`, {
-      copy: `${app.dir.replace(/\/data\/fabric$/, "")}/fabric/fab`, mono: true,
+    infoRow(app, t, "CLI", app.heddle, {
+      copy: app.heddle, mono: true,
     }),
     infoRow(app, t, "Agenten", `${app.agents.length} im Roster · Prüfer ${app.roster?.reviewer ?? "—"}`),
   ], { id: "fabric-settings-version", padding: S.m, gap: S.xs });
@@ -160,14 +160,14 @@ function pauseCard(app, cx, t) {
   return ui.card(t, [
     ui.sectionTitle(t, "Betrieb", [
       ui.chip(t, paused ? "pausiert" : "läuft", paused ? t.working : t.done),
-    ], "Pausiert weckt und startet die Fabric niemanden: kein fab tick, kein Autopilot, kein Orchestrator, keine Agenten."),
+    ], "Pausiert weckt und startet die Fabric niemanden: kein heddle tick, kein Autopilot, kein Orchestrator, keine Agenten."),
     ui.switchRow(t, {
       id: "fabric-paused",
       checked: paused,
       label: "Fabric pausieren",
       detail: paused
-        ? "Ausschalten startet Wächter und Orchestrator wieder (fab resume); den Autopiloten startest du getrennt."
-        : "Einschalten beendet Autopilot, Orchestrator und laufende Agenten-Sessions (fab pause).",
+        ? "Ausschalten startet Wächter und Orchestrator wieder (heddle resume); den Autopiloten startest du getrennt."
+        : "Einschalten beendet Autopilot, Orchestrator und laufende Agenten-Sessions (heddle pause).",
       disabled: Boolean(app.busy),
       onChange: (on) => app.setPaused(on, cx),
     }),

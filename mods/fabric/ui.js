@@ -597,7 +597,7 @@ export function proposalCard(t, card, {
     : card.status === "rejected" ? t.blocked
       : t.working;
   const kind = card.kind === "lesson" ? "lesson" : "decision";
-  const command = kind === "lesson" ? "fab lesson" : "fab decide";
+  const command = kind === "lesson" ? "heddle lesson" : "heddle decide";
 
   const head = h_flex().w_full().flex_wrap().gap(SPACE.xs).items_center()
     .child(chip(t, card.kindWord, inboxColor(t, card.kind)))

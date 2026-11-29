@@ -47,10 +47,10 @@ test("im Layout board bleibt der freie Agent sichtbar, Fab-Terminals bleiben dra
     state: "live",
     labels: { "hub.role": "orchestrator" },
   };
-  const fab = term("t8k", "fab-orchestrator", { labels: { "fab.role": "orchestrator" } });
+  const heddle = term("t8k", "heddle-orchestrator", { labels: { "heddle.role": "orchestrator" } });
   const child = term("t8z", "kind", { parent: "t8k" });
   const listed = [{ address: "t7q", status: "working" }];
-  const snapshot = hiddenAgentAddresses([free, fab, child], listed);
+  const snapshot = hiddenAgentAddresses([free, heddle, child], listed);
 
   assert.deepEqual(visibleAgents(listed, snapshot, "board").map((a) => a.address), ["t7q"]);
   assert.deepEqual(
@@ -67,9 +67,9 @@ test("im Layout board bleibt der freie Agent sichtbar, Fab-Terminals bleiben dra
 test("visibleTerminals blendet fabric immer und free nur im Layout fabric aus", () => {
   const free = term("t7q", "orchestrator", { labels: { "hub.role": "orchestrator" } });
   const shell = term("shell", "zsh", { status: null });
-  const fab = term("t8k", "fab-orchestrator", { labels: { "fab.role": "orchestrator" } });
+  const heddle = term("t8k", "heddle-orchestrator", { labels: { "heddle.role": "orchestrator" } });
   const child = term("t8z", "kind", { parent: "t8k" });
-  const all = [free, shell, fab, child];
+  const all = [free, shell, heddle, child];
   const snapshot = hiddenAgentAddresses(all, [{ address: "t7q", status: "working" }]);
 
   assert.deepEqual(

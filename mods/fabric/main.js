@@ -1,5 +1,5 @@
 // Fabric: Board, Tickets, Team, Prompts, Repos und Einstellungen in einem Mod.
-// Die Ansicht kommt aus props().view; geschrieben wird nur über fabric/fab.
+// Die Ansicht kommt aus props().view; geschrieben wird nur über das CLI `heddle`.
 
 import { View, div } from "gpui-kit";
 import { InputState, TextareaState, EditorState, ScrollHandle, VirtualListScrollHandle, TextView, h_flex, v_flex, Popup } from "gpui-base";
@@ -10,7 +10,7 @@ import {
 } from "herdr";
 import * as ui from "./ui.js";
 import * as model from "./model.js";
-import { createReader, logText } from "./db.js";
+import { createReader, dataDir, databasePath, logText } from "./db.js";
 import { renderBoard } from "./views/board.js";
 import { renderTicket } from "./views/ticket.js";
 import { renderTicketsPage } from "./views/tickets-page.js";
@@ -84,8 +84,8 @@ export default class Fabric extends View {
     this.isApp = this.view === "app";
     this.timelineAll = false;
     this.overlayId = props()?.overlay ?? null;
-    this.dir = `${appHome()}/data/fabric`;
-    this.fab = `${home()}/.local/bin/heddle`;
+    this.dir = dataDir(home());
+    this.heddle = `${home()}/.local/bin/heddle`;
 
     this.index = null;
     this.ready = false;
@@ -99,7 +99,6 @@ export default class Fabric extends View {
     this.menu = null;
     this.modal = null;
     this.imageOpen = null;
-    this.attachmentPaths = new Map();
     this.newOpen = false;
     this.inboxFilter = "all";
     this.autopilotOpen = false;
@@ -362,7 +361,7 @@ export default class Fabric extends View {
         await this.loadVersion(cx);
         // Programme und bekannte Repos jetzt holen, nicht erst beim Öffnen von
         // Team/Drawer/Neuem Ticket: knownAgents kostet ~160 ms (Login-Shell)
-        // und fab repos einen weiteren Lauf. Ohne Vorlauf fehlen dem Programm-
+        // und heddle repos einen weiteren Lauf. Ohne Vorlauf fehlen dem Programm-
         // bzw. Repo-Dropdown beim ersten Klick die Optionen.
         this.ensurePrograms(cx);
         this.ensureReposQuiet(cx);
@@ -727,10 +726,10 @@ export default class Fabric extends View {
   }
 
   dbPath() {
-    return `${this.dir}/fabric.db`;
+    return databasePath(home());
   }
 
-  /** Liest den Stand aus `fabric.db`; true, wenn sich die Ansicht ändert.
+  /** Liest den Stand aus `heddle.db`; true, wenn sich die Ansicht ändert.
    *  `meta.rev` ist der billige Wächter: ohne neuen Wert bleibt alles stehen. */
   async readOnce() {
     let changed = false;
@@ -820,7 +819,6 @@ export default class Fabric extends View {
       this.bodyFor = null;
       this.ticketFor = null;
       this.ticketRev = undefined;
-      this.attachmentPaths = new Map();
       return had;
     }
     if (this.ticketFor === id && this.ticketRev === this.dataRev && this.ticket) return false;
@@ -842,7 +840,6 @@ export default class Fabric extends View {
     try {
       this.ticket = JSON.parse(text);
       this.ticketError = null;
-      this.attachmentPaths = model.attachmentPaths(this.ticket);
       if (this.bodyFor !== id) {
         this.bodyFor = id;
         this.bodySaved = this.ticket.body ?? "";
@@ -911,7 +908,7 @@ export default class Fabric extends View {
     const pending = (async () => {
       let result;
       try {
-        result = await this.execFab(model.diffArgs(id), { timeout: 30000 });
+        result = await this.execHeddle(model.diffArgs(id), { timeout: 30000 });
       } catch (error) {
         if (this.openId !== id) return null;
         this.changes = null;
@@ -926,7 +923,7 @@ export default class Fabric extends View {
       this.changesAt = Date.now();
       if (result.code !== 0) {
         this.changes = null;
-        this.changesError = (result.stderr || "").trim() || `fab diff endete mit Code ${result.code}.`;
+        this.changesError = (result.stderr || "").trim() || `heddle diff endete mit Code ${result.code}.`;
         this.changesSeenHead = "";
         this.setError("changes", this.changesError);
         return null;
@@ -934,7 +931,7 @@ export default class Fabric extends View {
       const data = parseJson(result.stdout, null);
       if (!data || !data.head) {
         this.changes = null;
-        this.changesError = "fab diff lieferte keine Änderungsdaten.";
+        this.changesError = "heddle diff lieferte keine Änderungsdaten.";
         this.changesSeenHead = "";
         this.setError("changes", this.changesError);
         return null;
@@ -980,7 +977,7 @@ export default class Fabric extends View {
     this.notifyNow();
     let result;
     try {
-      result = await this.execFab(model.diffFileArgs(id, path), { timeout: 30000 });
+      result = await this.execHeddle(model.diffFileArgs(id, path), { timeout: 30000 });
     } catch (error) {
       if (this.openId !== id || this.changesFile !== path) return;
       this.changesLoadingFile = false;
@@ -993,7 +990,7 @@ export default class Fabric extends View {
     if (result.code !== 0) {
       this.setError(
         "changes",
-        (result.stderr || "").trim() || `fab diff --file endete mit Code ${result.code}.`,
+        (result.stderr || "").trim() || `heddle diff --file endete mit Code ${result.code}.`,
       );
     } else {
       this.changesDiff = result.stdout ?? "";
@@ -1042,10 +1039,10 @@ export default class Fabric extends View {
     });
   }
 
-  // ---------- fab ----------
+  // ---------- heddle ----------
 
-  async execFab(args, { timeout = 120000, cwd = null } = {}) {
-    return exec(this.fab, args, {
+  async execHeddle(args, { timeout = 120000, cwd = null } = {}) {
+    return exec(this.heddle, args, {
       cwd: cwd ?? focused()?.cwd ?? appHome(),
       timeout,
     });
@@ -1072,9 +1069,9 @@ export default class Fabric extends View {
     let result = null;
     let failure = null;
     try {
-      result = await this.execFab(args, { timeout, cwd });
+      result = await this.execHeddle(args, { timeout, cwd });
     } catch (error) {
-      failure = `fab ließ sich nicht starten: ${message(error)}`;
+      failure = `heddle ließ sich nicht starten: ${message(error)}`;
     }
     this.busy = "";
     if (failure) {
@@ -1085,7 +1082,7 @@ export default class Fabric extends View {
     }
     if (result.code !== expected) {
       const text = (result.stderr || "").trim() || (result.stdout || "").trim()
-        || `fab endete mit Code ${result.code}.`;
+        || `heddle endete mit Code ${result.code}.`;
       this.setError(key, text);
       notify({ title: "Fabric", body: text, level: "error" });
       this.notifyNow();
@@ -1114,7 +1111,7 @@ export default class Fabric extends View {
 
   // ---------- Statistik ----------
 
-  /** `fab report --days N [--team NAME | --fabric NAME] --json` lesen; liest
+  /** `heddle report --days N [--team NAME | --fabric NAME] --json` lesen; liest
    *  Sessionkosten frisch, daher nur auf Anfrage. `reportTeam` "" = ganze
    *  Fabric oder die Fabric aus dem globalen Filter. */
   async loadReport() {
@@ -1126,10 +1123,10 @@ export default class Fabric extends View {
     this.notifyNow();
     try {
       const args = model.reportArgs({ days, team, fabric });
-      const result = await this.execFab(args, { timeout: 60000 });
+      const result = await this.execHeddle(args, { timeout: 60000 });
       const data = result.code === 0 ? parseJson(result.stdout, null) : null;
       if (!data || typeof data !== "object" || !data.overview) {
-        throw new Error((result.stderr || "").trim() || "fab report lieferte keine Daten");
+        throw new Error((result.stderr || "").trim() || "heddle report lieferte keine Daten");
       }
       this.report = data;
       this.reportAt = Date.now();
@@ -1165,9 +1162,9 @@ export default class Fabric extends View {
   async loadCommands(force = false) {
     if (this.commandCatalog && !force) return;
     try {
-      const result = await this.execFab(["commands", "--json"], { timeout: 30000 });
+      const result = await this.execHeddle(["commands", "--json"], { timeout: 30000 });
       const data = result.code === 0 ? parseJson(result.stdout, null) : null;
-      if (!Array.isArray(data)) throw new Error((result.stderr || "").trim() || "fab commands lieferte keine Liste");
+      if (!Array.isArray(data)) throw new Error((result.stderr || "").trim() || "heddle commands lieferte keine Liste");
       this.commandCatalog = data;
       this.commandCatalogError = null;
       // Rechts gleich ein Formular zeigen statt einer leeren Fläche.
@@ -1240,7 +1237,7 @@ export default class Fabric extends View {
     this.busy = "command";
     this.notifyNow();
     try {
-      const result = await this.execFab(built.argv, { timeout: 900000 });
+      const result = await this.execHeddle(built.argv, { timeout: 900000 });
       this.commandResult = { key, argv: built.argv, code: result.code, stdout: result.stdout, stderr: result.stderr };
     } catch (error) {
       this.commandResult = { key, argv: built.argv, code: -1, stdout: "", stderr: message(error) };
@@ -1280,7 +1277,7 @@ export default class Fabric extends View {
     }
   }
 
-  /** Fabric pausieren bzw. fortsetzen (`fab pause` / `fab resume`). */
+  /** Fabric pausieren bzw. fortsetzen (`heddle pause` / `heddle resume`). */
   async setPaused(on, cx) {
     await this.action("pause", [on ? "pause" : "resume", "--from", "mensch"], {
       success: on ? "Fabric pausiert." : "Fabric läuft wieder.",
@@ -1299,11 +1296,11 @@ export default class Fabric extends View {
     this.notifyNow();
     let entry;
     try {
-      const result = await this.execFab(model.diffArgs(id), { timeout: 30000 });
+      const result = await this.execHeddle(model.diffArgs(id), { timeout: 30000 });
       const data = result.code === 0 ? parseJson(result.stdout, null) : null;
       entry = data?.head
         ? { open: true, data }
-        : { open: true, error: (result.stderr || "").trim() || "fab diff lieferte keine Änderungen." };
+        : { open: true, error: (result.stderr || "").trim() || "heddle diff lieferte keine Änderungen." };
     } catch (error) {
       entry = { open: true, error: `Änderungen nicht ladbar: ${message(error)}` };
     }
@@ -1901,7 +1898,7 @@ export default class Fabric extends View {
 
   async loadRoster(cx) {
     try {
-      const result = await this.execFab(["roster", "--json"]);
+      const result = await this.execHeddle(["roster", "--json"]);
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!raw) throw new Error("roster --json lieferte kein JSON");
@@ -1973,7 +1970,7 @@ export default class Fabric extends View {
     return fromRoster.length ? fromRoster : model.fabricOptions(this.index);
   }
 
-  /** Zeilen der Fabric-Seite: `fab fabric list` liefert Zähler, sonst Roster. */
+  /** Zeilen der Fabric-Seite: `heddle fabric list` liefert Zähler, sonst Roster. */
   fabricRows() {
     const rows = Array.isArray(this.fabricList) && this.fabricList.length
       ? this.fabricList
@@ -2157,10 +2154,10 @@ export default class Fabric extends View {
 
   async loadFabrics(cx) {
     try {
-      const result = await this.execFab(["fabric", "list", "--json"], { timeout: 30000 });
+      const result = await this.execHeddle(["fabric", "list", "--json"], { timeout: 30000 });
       const data = result.code === 0 ? parseJson(result.stdout, null) : null;
       if (!Array.isArray(data)) {
-        throw new Error((result.stderr || "").trim() || "fab fabric list lieferte keine Liste");
+        throw new Error((result.stderr || "").trim() || "heddle fabric list lieferte keine Liste");
       }
       this.fabricList = model.fabricOptions(data);
       this.fabricListError = null;
@@ -2282,7 +2279,7 @@ export default class Fabric extends View {
       },
     });
     if (!result.ok) {
-      // fab verweigert bei zugewiesenen Teams; die Meldung bleibt im Dialog.
+      // heddle verweigert bei zugewiesenen Teams; die Meldung bleibt im Dialog.
       this.modal = { kind: "fabric-delete", fabric };
     } else {
       if (this.modal?.kind === "fabric-delete") this.modal = null;
@@ -2325,7 +2322,7 @@ export default class Fabric extends View {
 
   async loadPrompts(cx) {
     try {
-      const result = await this.execFab(["prompt", "list", "--json"]);
+      const result = await this.execHeddle(["prompt", "list", "--json"]);
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!Array.isArray(raw)) throw new Error("prompt list --json lieferte keine Liste");
@@ -2345,7 +2342,7 @@ export default class Fabric extends View {
     }
     const known = (this.promptList ?? []).find((prompt) => prompt.name === name);
     try {
-      const result = await this.execFab(["prompt", "show", name], { timeout: 20000 });
+      const result = await this.execHeddle(["prompt", "show", name], { timeout: 20000 });
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       this.promptName = name;
       this.promptKind = known?.kind ?? (name === "orchestrator" || name === "preamble" ? name : "agent");
@@ -2378,7 +2375,7 @@ export default class Fabric extends View {
         .map((space) => space.folder))];
       const args = ["repos", "--json"];
       if (folders.length) args.push("--add", ...folders);
-      const result = await this.execFab(args, { timeout: 30000 });
+      const result = await this.execHeddle(args, { timeout: 30000 });
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!Array.isArray(raw)) throw new Error("repos --json lieferte keine Liste");
@@ -2395,7 +2392,7 @@ export default class Fabric extends View {
     if (!path) return;
     const previousPath = this.repoDetail?.path;
     try {
-      const result = await this.execFab(["repo", "show", path, "--json"], { timeout: 30000 });
+      const result = await this.execHeddle(["repo", "show", path, "--json"], { timeout: 30000 });
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!raw) throw new Error("repo show --json lieferte kein JSON");
@@ -2433,7 +2430,7 @@ export default class Fabric extends View {
 
   async loadFlows(cx) {
     try {
-      const result = await this.execFab(["flow", "list", "--json"]);
+      const result = await this.execHeddle(["flow", "list", "--json"]);
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!Array.isArray(raw)) throw new Error("flow list --json lieferte keine Liste");
@@ -2448,7 +2445,7 @@ export default class Fabric extends View {
 
   async loadFlowRuns(cx) {
     try {
-      const result = await this.execFab(["flow", "runs", "--json"]);
+      const result = await this.execHeddle(["flow", "runs", "--json"]);
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!Array.isArray(raw)) throw new Error("flow runs --json lieferte keine Liste");
@@ -2558,7 +2555,7 @@ export default class Fabric extends View {
     if (this.pipelineRunsLoading) return;
     this.pipelineRunsLoading = true;
     try {
-      const result = await this.execFab(["runs", "--json"], { timeout: 30000 });
+      const result = await this.execHeddle(["runs", "--json"], { timeout: 30000 });
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!Array.isArray(raw)) throw new Error("runs --json lieferte keine Liste");
@@ -2609,7 +2606,7 @@ export default class Fabric extends View {
     if (!Number.isFinite(runId)) return;
     this.pipelineDetailLoading = runId;
     try {
-      const result = await this.execFab(["run", "show", String(runId), "--json"], { timeout: 30000 });
+      const result = await this.execHeddle(["run", "show", String(runId), "--json"], { timeout: 30000 });
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!raw?.run || !Array.isArray(raw.steps)) {
@@ -2653,7 +2650,7 @@ export default class Fabric extends View {
     this.notifyNow();
   }
 
-  /** Einziger Aufrufer von `fab run rerun`; wählt danach den neuen Lauf aus. */
+  /** Einziger Aufrufer von `heddle run rerun`; wählt danach den neuen Lauf aus. */
   async rerunPipeline(id, cx) {
     if (this.busy) return;
     this.busy = "pipeline-rerun";
@@ -2662,9 +2659,9 @@ export default class Fabric extends View {
     let result = null;
     let failure = null;
     try {
-      result = await this.execFab(["run", "rerun", String(id)], { timeout: 1300000 });
+      result = await this.execHeddle(["run", "rerun", String(id)], { timeout: 1300000 });
     } catch (error) {
-      failure = `fab ließ sich nicht starten: ${message(error)}`;
+      failure = `heddle ließ sich nicht starten: ${message(error)}`;
     }
     if (failure) {
       this.setError("pipeline-rerun", failure);
@@ -2987,7 +2984,7 @@ export default class Fabric extends View {
     if (!builder || builder.selected?.kind !== "node") return;
     builder.dropdown = null;
     const patch = { action: value };
-    if (value === "shell" || value === "fab") {
+    if (value === "shell" || value === "heddle") {
       const state = builder.form?.fields?.command;
       const text = String(state?.value?.() ?? "");
       if (text.trim()) patch.command = text;
@@ -3161,7 +3158,7 @@ export default class Fabric extends View {
 
   async loadVersion(cx) {
     try {
-      const result = await this.execFab(["version"], { timeout: 20000 });
+      const result = await this.execHeddle(["version"], { timeout: 20000 });
       this.version = result.code === 0 ? (result.stdout || "").trim() : null;
       this.versionError = result.code === 0 ? null : ((result.stderr || "").trim() || `Code ${result.code}`);
     } catch (error) {
@@ -3263,7 +3260,7 @@ export default class Fabric extends View {
       return;
     }
     try {
-      const result = await this.execFab(["issue", "list", `--repo=${repo}`, "--json"], { timeout: 30000 });
+      const result = await this.execHeddle(["issue", "list", `--repo=${repo}`, "--json"], { timeout: 30000 });
       if (this.newRepo !== repo) return;
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
@@ -3429,13 +3426,6 @@ export default class Fabric extends View {
     notify({ title: "Fabric", body: label, level: "success" });
   }
 
-  /** Bildpfad aus dem Ticket: alte Anhangspfade zeigen auf den Cache. */
-  imagePath(path) {
-    const value = String(path ?? "");
-    if (!value) return "";
-    return this.attachmentPaths.get(value) ?? value;
-  }
-
   openImage(image) {
     if (!image?.path) return;
     this.imageOpen = { path: image.path, alt: image.alt ?? "" };
@@ -3457,10 +3447,10 @@ export default class Fabric extends View {
     this.setError("attach", null);
     this.notifyNow();
     try {
-      const result = await this.execFab(["attach", id, sourcePath, "--no-edit", "--from=mensch"]);
+      const result = await this.execHeddle(["attach", id, sourcePath, "--no-edit", "--from=mensch"]);
       if (result.code !== 0) {
         const text = (result.stderr || "").trim() || (result.stdout || "").trim()
-          || `fab endete mit Code ${result.code}.`;
+          || `heddle endete mit Code ${result.code}.`;
         this.setError("attach", text);
         notify({ title: "Fabric", body: text, level: "error" });
         return false;
@@ -3469,7 +3459,7 @@ export default class Fabric extends View {
         .map((line) => line.trim())
         .find((line) => line.startsWith("!["));
       if (!reference) {
-        const text = "fab lieferte keinen Bildverweis.";
+        const text = "heddle lieferte keinen Bildverweis.";
         this.setError("attach", text);
         notify({ title: "Fabric", body: text, level: "error" });
         return false;
@@ -3905,10 +3895,10 @@ export default class Fabric extends View {
       cx.spawn(async (cx) => {
         let text = null;
         try {
-          const result = await this.execFab(["prompt", "show", blueprint.name], { timeout: 20000 });
+          const result = await this.execHeddle(["prompt", "show", blueprint.name], { timeout: 20000 });
           if (result.code === 0) text = result.stdout ?? "";
         } catch {
-          // Ohne Promptdatei bleibt der Editor leer; fab legt sie beim Speichern an.
+          // Ohne Promptdatei bleibt der Editor leer; heddle legt sie beim Speichern an.
         }
         if (text === null) return;
         // Nur der Drawer, der diesen Lauf gestartet hat, darf ihn übernehmen.
@@ -4211,7 +4201,7 @@ export default class Fabric extends View {
     cx?.notify?.();
   }
 
-  /** Repos-Seite: „fab repo add“ mit dem Plan aus dem Dialog; Fehler bleiben im Dialog. */
+  /** Repos-Seite: „heddle repo add“ mit dem Plan aus dem Dialog; Fehler bleiben im Dialog. */
   async addRepo(cx) {
     if (this.busy) return;
     const teams = model.scopeTeams(this.roster?.teams ?? [], this.fabricScope);
@@ -4495,7 +4485,7 @@ export default class Fabric extends View {
     this.notifyNow();
     try {
       const args = ["context", ...(kind === "team" ? ["--team", ref] : [ref]), "--json"];
-      const result = await this.execFab(args, { timeout: 30000 });
+      const result = await this.execHeddle(args, { timeout: 30000 });
       if (id !== this.contextPreviewId) return;
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
@@ -4567,7 +4557,7 @@ export default class Fabric extends View {
     cx.spawn(async (cx) => {
       let text = null;
       try {
-        const result = await this.execFab(["prompt", "show", "orchestrator", "--team", name], {
+        const result = await this.execHeddle(["prompt", "show", "orchestrator", "--team", name], {
           timeout: 20000,
         });
         if (result.code === 0) text = result.stdout ?? "";
@@ -4629,7 +4619,7 @@ export default class Fabric extends View {
     if (name) args.push(name);
     args.push("--json");
     try {
-      const result = await this.execFab(args, { timeout: 20000 });
+      const result = await this.execHeddle(args, { timeout: 20000 });
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!raw) throw new Error("orchestrator status --json lieferte kein JSON");
@@ -4724,7 +4714,7 @@ export default class Fabric extends View {
 
   async loadTemplates(cx) {
     try {
-      const result = await this.execFab(["template", "list", "--json"]);
+      const result = await this.execHeddle(["template", "list", "--json"]);
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       const raw = parseJson(result.stdout, null);
       if (!Array.isArray(raw)) throw new Error("template list --json lieferte keine Liste");
@@ -4745,7 +4735,7 @@ export default class Fabric extends View {
     }
     const known = (this.templateList ?? []).find((row) => row.name === name);
     try {
-      const result = await this.execFab(["template", "show", name], { timeout: 20000 });
+      const result = await this.execHeddle(["template", "show", name], { timeout: 20000 });
       if (result.code !== 0) throw new Error((result.stderr || "").trim() || `Code ${result.code}`);
       this.templateName = name;
       this.templateBytes = known?.bytes ?? (result.stdout?.length ?? 0);
@@ -4984,7 +4974,7 @@ export default class Fabric extends View {
     this.setError("repo-test", null);
     this.notifyNow();
     try {
-      const result = await this.execFab(["repo", "test", this.repoDetail.path, "--json"], { timeout: 630000 });
+      const result = await this.execHeddle(["repo", "test", this.repoDetail.path, "--json"], { timeout: 630000 });
       const parsed = parseJson(result.stdout, null);
       if (!parsed) {
         const text = (result.stderr || "").trim() || `Test endete mit Code ${result.code}.`;

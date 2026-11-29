@@ -61,7 +61,7 @@ function list(app, cx, t, rows, selected) {
           icon: "plus",
           small: true,
           primary: true,
-          tooltip: "Fabric anlegen (fab fabric add)",
+          tooltip: "Fabric anlegen (heddle fabric add)",
           onClick: (cx) => app.openNewFabric(cx),
         })),
     )
@@ -71,7 +71,7 @@ function list(app, cx, t, rows, selected) {
           .children(rows.map((row) => fabricRow(app, cx, t, row, row.name === selected)))
         : v_flex().flex_1().min_h(0).p(S.s).child(ui.emptyState(t, {
           title: "Noch keine Fabrics",
-          text: "Eine Fabric gruppiert Teams. „standard“ wird von fab angelegt.",
+          text: "Eine Fabric gruppiert Teams. „standard“ wird von heddle angelegt.",
           compact: true,
           action: ui.button(t, {
             id: "fabric-empty-new",
@@ -109,7 +109,7 @@ function teamCard(app, cx, t, team) {
         small: true,
         busy: app.busy === `orchestrator:${team.name}`,
         disabled: Boolean(app.busy),
-        tooltip: `Orchestrator für ${team.name} starten (fab orchestrator start ${team.name})`,
+        tooltip: `Orchestrator für ${team.name} starten (heddle orchestrator start ${team.name})`,
         onClick: (cx) => app.orchestrator("start", team.name, cx),
       }))),
     h_flex().w_full().gap(S.xs).items_center().flex_wrap()
@@ -159,7 +159,7 @@ function editForm(app, cx, t, row) {
         busy,
         disabled: Boolean(app.busy) || !dirty,
         reason: dirty ? "" : "Keine Änderungen",
-        tooltip: "Name und Notiz speichern (fab fabric edit)",
+        tooltip: "Name und Notiz speichern (heddle fabric edit)",
         onClick: (cx) => cx.spawn(async () => { await app.saveFabric(cx); }),
       }))
       .when(dirty, (el) => el.child(ui.chip(t, "ungespeichert", t.working))),
@@ -187,7 +187,7 @@ function teamsSection(app, cx, t, row, teams) {
           label: "Neues Team in dieser Fabric",
           icon: "plus",
           small: true,
-          tooltip: `Neues Team mit Fabric ${row.name} (fab team add)`,
+          tooltip: `Neues Team mit Fabric ${row.name} (heddle team add)`,
           onClick: (cx) => app.openNewTeam(cx, row.name),
         }))
         .child(div().w(190).flex_none().child(ui.dropdown(t, {

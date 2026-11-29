@@ -165,7 +165,7 @@ function acceptDialog(app, cx, t) {
         label: "Nur PR öffnen",
         icon: "external",
         disabled: Boolean(app.busy),
-        tooltip: "Erstellt oder öffnet den PR ohne Merge (fab accept --pr-only)",
+        tooltip: "Erstellt oder öffnet den PR ohne Merge (heddle accept --pr-only)",
         onClick: (cx) => app.acceptPrOnly(cx),
       }),
       ui.button(t, {
@@ -175,7 +175,7 @@ function acceptDialog(app, cx, t) {
         primary: true,
         busy: app.busy === "accept",
         disabled: Boolean(app.busy),
-        tooltip: "Merge und aufräumen (fab accept)",
+        tooltip: "Merge und aufräumen (heddle accept)",
         onClick: (cx) => app.accept(cx),
       }),
     ],
@@ -204,7 +204,7 @@ function dropDialog(app, cx, t) {
         danger: true,
         busy: app.busy === "drop",
         disabled: Boolean(app.busy) || !(app.modal.reason?.value().trim()),
-        tooltip: "Ticket verwerfen (fab drop)",
+        tooltip: "Ticket verwerfen (heddle drop)",
         onClick: (cx) => app.drop(cx),
       }),
     ],
@@ -221,7 +221,7 @@ function deleteBlueprintDialog(app, cx, t) {
   const detail = [
     `Die Blaupause ${blueprint.name} wird aus dem Roster entfernt.`,
     teams.length
-      ? `In Teams verwendet: ${teams.join(", ")}. fab verweigert das Löschen, solange sie dort Mitglied ist.`
+      ? `In Teams verwendet: ${teams.join(", ")}. heddle verweigert das Löschen, solange sie dort Mitglied ist.`
       : "Sie ist in keinem Team Mitglied.",
     `Der Prompt ${blueprint.prompt || `prompts/${blueprint.name}.md`} bleibt erhalten.`,
   ].join("\n");
@@ -239,7 +239,7 @@ function deleteBlueprintDialog(app, cx, t) {
         danger: true,
         busy: app.busy === "blueprint-rm",
         disabled: Boolean(app.busy),
-        tooltip: "Blaupause entfernen (fab blueprint rm)",
+        tooltip: "Blaupause entfernen (heddle blueprint rm)",
         onClick: (cx) => app.deleteBlueprint(cx),
       }),
     ],
@@ -328,7 +328,7 @@ function newTeamDialog(app, cx, t) {
   const fabricValue = app.newTeamFabric || "standard";
   return ui.modal(t, {
     title: "Neues Team",
-    detail: "fab legt ein eigenes Team an und kopiert dafür einen eigenen Orchestrator-Prompt.",
+    detail: "heddle legt ein eigenes Team an und kopiert dafür einen eigenen Orchestrator-Prompt.",
     width: ui.SIZE.modalWide,
     actions: [
       ui.button(t, {
@@ -344,7 +344,7 @@ function newTeamDialog(app, cx, t) {
         primary: true,
         busy: app.busy === "team-add",
         disabled: Boolean(app.busy) || !(app.newTeamName?.value().trim()),
-        tooltip: "Team anlegen (fab team add)",
+        tooltip: "Team anlegen (heddle team add)",
         onClick: (cx) => app.createTeam(cx),
       }),
     ],
@@ -367,7 +367,7 @@ function newTeamDialog(app, cx, t) {
           cx.notify();
         },
         onPick: (value) => app.setNewTeamFabric(value, cx),
-      }), { hint: "Das Team wird dieser Fabric zugeordnet (fab team add --fabric)." }))
+      }), { hint: "Das Team wird dieser Fabric zugeordnet (heddle team add --fabric)." }))
       .child(ui.field(t, "Repos", v_flex().w_full().gap(S.xs)
         .children((app.newTeamRepos ?? []).map((path, index) => h_flex()
           .w_full()
@@ -473,7 +473,7 @@ function deleteTeamDialog(app, cx, t) {
   const repos = team.repos ?? [];
   const detail = [
     repos.length ? `Repos: ${repos.join(", ")}.` : "Das Team hat keine Repos.",
-    "fab verweigert das Löschen, solange Tickets offen sind (todo, doing, review) oder der Orchestrator läuft.",
+    "heddle verweigert das Löschen, solange Tickets offen sind (todo, doing, review) oder der Orchestrator läuft.",
   ].join("\n");
   const error = app.errorFor("team-rm");
   return ui.modal(t, {
@@ -494,7 +494,7 @@ function deleteTeamDialog(app, cx, t) {
         danger: true,
         busy: app.busy === "team-rm",
         disabled: Boolean(app.busy),
-        tooltip: "Team entfernen (fab team rm)",
+        tooltip: "Team entfernen (heddle team rm)",
         onClick: (cx) => app.deleteTeam(cx),
       }),
     ],
@@ -522,7 +522,7 @@ function newFabricDialog(app, cx, t) {
         primary: true,
         busy: app.busy === "fabric-add",
         disabled: Boolean(app.busy) || !(app.newFabricName?.value().trim()),
-        tooltip: "Fabric anlegen (fab fabric add)",
+        tooltip: "Fabric anlegen (heddle fabric add)",
         onClick: (cx) => app.createFabric(cx),
       }),
     ],
@@ -542,7 +542,7 @@ function deleteFabricDialog(app, cx, t) {
   const teams = (fabric.teams ?? []).join(", ");
   const detail = [
     teams
-      ? `Zugewiesene Teams: ${teams}. fab verweigert das Löschen, solange sie zugeordnet sind.`
+      ? `Zugewiesene Teams: ${teams}. heddle verweigert das Löschen, solange sie zugeordnet sind.`
       : "Der Fabric sind keine Teams zugeordnet.",
     "„standard“ bleibt immer bestehen.",
   ].join("\n");
@@ -565,7 +565,7 @@ function deleteFabricDialog(app, cx, t) {
         danger: true,
         busy: app.busy === "fabric-rm",
         disabled: Boolean(app.busy),
-        tooltip: "Fabric entfernen (fab fabric rm)",
+        tooltip: "Fabric entfernen (heddle fabric rm)",
         onClick: (cx) => cx.spawn(async () => { await app.deleteFabric(cx); }),
       }),
     ],
@@ -635,7 +635,7 @@ function knowledgeRemoveDialog(app, cx, t) {
         danger: true,
         busy: app.busy === "knowledge-rm",
         disabled: Boolean(app.busy),
-        tooltip: "Eintrag entfernen (fab knowledge rm)",
+        tooltip: "Eintrag entfernen (heddle knowledge rm)",
         onClick: (cx) => app.removeKnowledge(cx),
       }),
     ],
@@ -683,7 +683,7 @@ function repoAddDialog(app, cx, t) {
         busy: app.busy === "repo-add",
         disabled: Boolean(app.busy) || Boolean(plan.error),
         reason: plan.error || "",
-        tooltip: "Repo dem Team zuordnen (fab repo add)",
+        tooltip: "Repo dem Team zuordnen (heddle repo add)",
         onClick: (cx) => cx.spawn(async () => { await app.addRepo(cx); }),
       }),
     ],
@@ -912,7 +912,7 @@ export function renderBlueprintDrawer(app, cx, t) {
     app.blueprintPrompt
       ? ui.editor(t, app.blueprintPrompt, { height: 220 })
       : ui.loading(t, "Prompt wird geladen …"),
-    ui.hint(t, "Speichern ruft fab blueprint add bzw. fab blueprint edit. Die Promptdatei wird mitgeschrieben."),
+    ui.hint(t, "Speichern ruft heddle blueprint add bzw. heddle blueprint edit. Die Promptdatei wird mitgeschrieben."),
     ...(app.errorFor("blueprint") || app.errorFor("blueprint-rm")
       ? [ui.notice(t, (app.errorFor("blueprint") || app.errorFor("blueprint-rm")).text,
         (app.errorFor("blueprint") || app.errorFor("blueprint-rm")).level)]

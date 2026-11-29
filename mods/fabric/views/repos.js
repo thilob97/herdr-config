@@ -272,7 +272,7 @@ function detail(app, cx, t) {
         .when(tab === "verify", (el) => el.child(ui.hint(t, "Ausführbares sh-Skript im Haupt-Checkout. Exit 0 heißt grün.")))
         .when(tab === "lessons", (el) => el.child(ui.hint(t, "Gelerntes für dieses Repo, Markdown. Leer heißt: noch nichts notiert.")))
         .when(tab === "project", (el) => el.child(ui.hint(t,
-          "Steckbrief des Projekts, Markdown: Ziele, Prioritäten, Definition of Done, Glossar, Stil und Entscheider. Er ist Prompt-Kontext für den Agenten; Speichern ruft fab repo set … project.")))
+          "Steckbrief des Projekts, Markdown: Ziele, Prioritäten, Definition of Done, Glossar, Stil und Entscheider. Er ist Prompt-Kontext für den Agenten; Speichern ruft heddle repo set … project.")))
         .when(activeMissing, (el) => el.child(
           div().w_full().flex_1().min_h(0).child(ui.emptyState(t, {
             title: tab === "project" ? ".fabric/project.md fehlt" : ".fabric/verify.sh fehlt",

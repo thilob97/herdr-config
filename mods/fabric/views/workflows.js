@@ -50,7 +50,7 @@ function builderTriggerTypes() {
 
 function builderActionTypes() {
   return builderTypes(model.FLOW_ACTION_TYPES,
-    ["shell", "fab", "notify"], model.flowActionWord);
+    ["shell", "heddle", "notify"], model.flowActionWord);
 }
 
 
@@ -765,7 +765,7 @@ function builderNodeInspector(app, cx, t, node) {
     if (node.action === "notify") {
       parts.push(ui.field(t, "Text",
         builderTextarea(app, t, "text", { height: 72 })));
-    } else if (node.action === "shell" || node.action === "fab") {
+    } else if (node.action === "shell" || node.action === "heddle") {
       parts.push(ui.field(t, "Befehl",
         builderTextarea(app, t, "command", { height: 72 }),
         { hint: "Platzhalter werden vor dem Ausführen ersetzt." }));
@@ -848,7 +848,7 @@ function builderFlowInspector(app, cx, t) {
       .child(div().text_size(T.xs).text_color(t.dim).child("Kanten")))
     .child(ui.hint(t, "Knoten anklicken, um Typfelder und Platzhalter zu bearbeiten. "
       + "Das Link-Symbol am Knoten startet eine Verbindung."))
-    .child(ui.hint(t, "Gespeichert wird als JSON über `fab flow add` bzw. `fab flow edit`."));
+    .child(ui.hint(t, "Gespeichert wird als JSON über `heddle flow add` bzw. `heddle flow edit`."));
 }
 
 function builderCheck(app, cx, t) {
@@ -1058,7 +1058,7 @@ function detail(app, cx, t, definition, run) {
     }
     return ui.emptyState(t, {
       title: "Keine Workflows",
-      text: "`fab flow list --json` liefert noch keine Definitionen.",
+      text: "`heddle flow list --json` liefert noch keine Definitionen.",
     });
   }
   return v_flex()
@@ -1078,7 +1078,7 @@ function detail(app, cx, t, definition, run) {
     ))
     .when(!run, (el) => el.child(ui.emptyState(t, {
       title: "Kein Lauf",
-      text: "Für diesen Workflow gibt es noch keinen Lauf. `fab flow run <name>` startet einen.",
+      text: "Für diesen Workflow gibt es noch keinen Lauf. `heddle flow run <name>` startet einen.",
     })));
 }
 

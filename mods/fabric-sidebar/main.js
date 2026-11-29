@@ -9,7 +9,7 @@ import {
   setShared, settings, shared, spaces, terminals, theme,
 } from "herdr";
 import * as model from "./model.js";
-import { createReader } from "./db.js";
+import { createReader, databasePath } from "./db.js";
 
 const db = createReader(exec);
 
@@ -49,7 +49,7 @@ function normalizeIndex(raw) {
 }
 
 function dbPath() {
-  return `${appHome()}/data/fabric/fabric.db`;
+  return databasePath(home());
 }
 
 /** Die Fabric-CLI: der installierte heddle-Build. */
@@ -125,7 +125,7 @@ function orchestratorBadge(t) {
 }
 
 // Nicht laufender Orchestrator eines Teams: gedimmt, mit „Starten“
-// (`fab orchestrator start <team>`). So lässt sich ein versehentlich
+// (`heddle orchestrator start <team>`). So lässt sich ein versehentlich
 // beendeter Orchestrator direkt aus der Seitenleiste wieder hochfahren.
 function stoppedOrchestrator(t, team, { busy = false, onStart = null } = {}) {
   return h_flex()
@@ -156,7 +156,7 @@ function stoppedOrchestrator(t, team, { busy = false, onStart = null } = {}) {
       .text_color(t.foreground)
       .cursor_pointer()
       .hover((style) => style.bg(t.hover))
-      .tooltip(`Orchestrator für ${team} starten (fab orchestrator start ${team})`)
+      .tooltip(`Orchestrator für ${team} starten (heddle orchestrator start ${team})`)
       .on_click((_event, cx) => { cx.stop_propagation(); onStart(cx); })
       .child("Starten")));
 }
@@ -468,7 +468,7 @@ function publishHiddenAgents(terms, listed) {
 
 // Alarm-Banner im Stil der Fenster-Notice: ein Block je Alarm, Text bricht um,
 // je Aktion ein kleiner Knopf. Ein Schließen gibt es bewusst nicht; nur
-// `fab alarm ack` räumt den Alarm auf. Unbekannte Aktionen fallen in
+// `heddle alarm ack` räumt den Alarm auf. Unbekannte Aktionen fallen in
 // `model.alarmButtons` weg.
 function alarmBanner(t, alarm, onAction) {
   const buttons = model.alarmButtons(alarm);
@@ -638,7 +638,7 @@ export default class FabricSidebar extends View {
       });
       if (result?.code !== 0) {
         failure = (result?.stderr || "").trim() || (result?.stdout || "").trim()
-          || `fab endete mit Code ${result?.code}.`;
+          || `heddle endete mit Code ${result?.code}.`;
       }
     } catch (error) {
       failure = message(error);
@@ -666,7 +666,7 @@ export default class FabricSidebar extends View {
       });
       if (result?.code !== 0) {
         failure = (result?.stderr || "").trim() || (result?.stdout || "").trim()
-          || `fab endete mit Code ${result?.code}.`;
+          || `heddle endete mit Code ${result?.code}.`;
       }
     } catch (error) {
       failure = message(error);

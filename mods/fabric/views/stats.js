@@ -1,5 +1,5 @@
 // Statistik: Durchsatz, Kosten je Agent und Tag, Prüfungen, Prüfläufe und
-// Liegezeiten über einen wählbaren Zeitraum. Daten aus `fab report --json`.
+// Liegezeiten über einen wählbaren Zeitraum. Daten aus `heddle report --json`.
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -323,7 +323,7 @@ export function renderStatsPage(app, cx, t) {
       ui.iconButton(t, {
         id: "fabric-stats-reload",
         icon: "restart",
-        tooltip: "Neu berechnen (fab report)",
+        tooltip: "Neu berechnen (heddle report)",
         onClick: (cx) => cx.spawn(async () => { await app.loadReport(); }),
       }),
     ], { iconName: "chart", subtitle: `Durchsatz, Kosten, Prüfungen, Läufe und Liegezeiten · ${scope}`, compact: app.compact }))

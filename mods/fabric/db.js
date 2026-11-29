@@ -1,4 +1,4 @@
-// Lesezugriff auf fabric.db. Mods schreiben nie selbst; sie lesen nur die
+// Lesezugriff auf heddle.db. Mods schreiben nie selbst; sie lesen nur die
 // fertigen Modelle (`read_models`) und den Änderungszähler (`meta.rev`).
 // `/usr/bin/sqlite3` mit `-json` und `PRAGMA query_only` liefert ein JSON-Array, bei leerem
 // Ergebnis nichts. Reine Teile bleiben ohne "herdr"-Import testbar.
@@ -8,6 +8,16 @@ export const SQLITE = "/usr/bin/sqlite3";
 // das Öffnen dann mit „unable to open database file (14)“. `query_only`
 // verbietet Schreiben ebenso, `.timeout` wartet kurz auf Schreiber.
 export const SQLITE_ARGS = ["-json", "-cmd", ".timeout 3000", "-cmd", "PRAGMA query_only=ON"];
+
+/** Datenordner des CLI: `$HEDDLE_HOME`, Standard `~/.local/share/heddle`. */
+export function dataDir(home) {
+  return `${String(home ?? "").replace(/\/+$/, "")}/.local/share/heddle`;
+}
+
+/** Datenbankdatei des CLI: `<Datenordner>/heddle.db`. */
+export function databasePath(home) {
+  return `${dataDir(home)}/heddle.db`;
+}
 
 /** SQL-Stringliteral; nur so gebaute Werte dürfen in Abfragen stehen. */
 export function sqlQuote(value) {

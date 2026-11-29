@@ -20,45 +20,45 @@ const term = (address, name, labels, extra = {}) => ({
   created_ms: NOW - 10 * MIN, ...extra,
 });
 
-const orchestrator = term("t8k", "fab-orchestrator", {
-  "fab.role": "orchestrator", "herdr.space": "sp1", "herdr.tab": "tb1",
+const orchestrator = term("t8k", "heddle-orchestrator", {
+  "heddle.role": "orchestrator", "herdr.space": "sp1", "herdr.tab": "tb1",
 });
-const zap = term("t8x", "fab-zap-t-12", {
-  "fab.agent": "zap", "fab.ticket": "T-12", "herdr.space": "sp1", "herdr.tab": "tb2",
+const zap = term("t8x", "heddle-zap-t-12", {
+  "heddle.agent": "zap", "heddle.ticket": "T-12", "herdr.space": "sp1", "herdr.tab": "tb2",
 }, { created_ms: NOW - 5 * MIN });
-const ada = term("t8y", "fab-ada-t-3", {
-  "fab.agent": "ada", "fab.ticket": "T-3", "herdr.space": "sp1", "herdr.tab": "tb3",
+const ada = term("t8y", "heddle-ada-t-3", {
+  "heddle.agent": "ada", "heddle.ticket": "T-3", "herdr.space": "sp1", "herdr.tab": "tb3",
 }, { created_ms: NOW - 2 * 60 * MIN });
 const other = term("t7q", "orchestrator", {}, { status: "working" });
 
 test("nur Fabric-Terminals werden ausgewählt, der Orchestrator über Label oder Namen", () => {
   assert.equal(fabricEntry(orchestrator).orchestrator, true);
-  assert.equal(fabricEntry(term("t1", "fab-orchestrator", {})).orchestrator, true);
-  assert.equal(fabricEntry(term("t1b", "fab-zed-orchestrator", {})).orchestrator, true);
-  assert.equal(fabricEntry(term("t1c", "fab-zed-zap-t-1", { "fab.agent": "zap" })).orchestrator, false);
+  assert.equal(fabricEntry(term("t1", "heddle-orchestrator", {})), null, "globaler Name allein zählt nicht");
+  assert.equal(fabricEntry(term("t1b", "heddle-zed-orchestrator", {})).orchestrator, true);
+  assert.equal(fabricEntry(term("t1c", "heddle-zed-zap-t-1", { "heddle.agent": "zap" })).orchestrator, false);
   assert.deepEqual(fabricEntry(zap), {
-    address: "t8x", name: "fab-zap-t-12", agent: "zap", ticket: "T-12", orchestrator: false,
+    address: "t8x", name: "heddle-zap-t-12", agent: "zap", ticket: "T-12", orchestrator: false,
   });
   assert.equal(fabricEntry(other), null);
   assert.equal(fabricEntry(term("t2", "t2", { "herdr.space": "sp1" })), null);
 });
 
 test("Ticket fällt ohne Label aus dem Terminalnamen", () => {
-  assert.equal(ticketFromName("fab-zap-t-12"), "T-12");
-  assert.equal(ticketFromName("fab-ada-t-3"), "T-3");
-  assert.equal(ticketFromName("fab-orchestrator"), null);
+  assert.equal(ticketFromName("heddle-zap-t-12"), "T-12");
+  assert.equal(ticketFromName("heddle-ada-t-3"), "T-3");
+  assert.equal(ticketFromName("heddle-orchestrator"), null);
   assert.equal(ticketFromName("zap"), null);
-  assert.equal(fabricEntry(term("t3", "fab-zap-t-4", { "fab.agent": "zap" })).ticket, "T-4");
+  assert.equal(fabricEntry(term("t3", "heddle-zap-t-4", { "heddle.agent": "zap" })).ticket, "T-4");
 });
 
-test("echte Subagenten ohne fab-Labels stehen unter ihrem Elternagenten", () => {
-  // `hc run` ohne --no-parent: nur parent, keine fab.*-Labels.
+test("echte Subagenten ohne heddle-Labels stehen unter ihrem Elternagenten", () => {
+  // `hc run` ohne --no-parent: nur parent, keine heddle.*-Labels.
   const sub = term("t8z", "t4-sub", {}, { parent: "t8y", status: "working" });
   const grand = term("t8g", "t4-grand", {}, { parent: "t8z", status: "idle" });
   const helper = term("t8h", "helper", {}, { parent: "t8k", status: "idle" });
   const stray = term("t9q", "stray", {}, { status: "idle" });
-  const stranger = term("t8w", "fab-zap-t-7", {
-    "fab.agent": "zap", "fab.ticket": "T-7",
+  const stranger = term("t8w", "heddle-zap-t-7", {
+    "heddle.agent": "zap", "heddle.ticket": "T-7",
   }, { parent: "t-unknown" });
 
   const { orchestrator: top, rows } = fabricRows(
@@ -144,7 +144,7 @@ test("Rolle, Laufzeit und Kosten stehen nur da, wenn es sie gibt", () => {
 });
 
 test("Kosten erscheinen, wenn Herdr sie meldet", () => {
-  const paid = term("t9", "fab-zap-t-1", { "fab.agent": "zap", "fab.ticket": "T-1" }, { cost_usd: 1.234 });
+  const paid = term("t9", "heddle-zap-t-1", { "heddle.agent": "zap", "heddle.ticket": "T-1" }, { cost_usd: 1.234 });
   assert.equal(costOf(paid), 1.234);
   assert.equal(costText(1.234), "$1.23");
   assert.equal(costText(null), "");
@@ -182,18 +182,18 @@ test("Bezeichnungen folgen der Begriffstabelle", () => {
 });
 
 test("zwei Teams mit eigenem Orchestrator: Team oben, Agenten eingerückt, Subagent erbt", () => {
-  const alphaOrch = term("a1", "fab-alpha-orchestrator", {
-    "fab.role": "orchestrator", "fab.team": "alpha",
+  const alphaOrch = term("a1", "heddle-alpha-orchestrator", {
+    "heddle.role": "orchestrator", "heddle.team": "alpha",
   });
-  const betaOrch = term("b1", "fab-beta-orchestrator", {
-    "fab.role": "orchestrator", "fab.team": "beta",
+  const betaOrch = term("b1", "heddle-beta-orchestrator", {
+    "heddle.role": "orchestrator", "heddle.team": "beta",
   });
-  // Kein `fab.team`: das Team kommt aus dem Terminalnamen.
-  const alphaZap = term("a2", "fab-alpha-zap-t-1", {
-    "fab.agent": "zap", "fab.ticket": "T-1",
+  // Kein `heddle.team`: das Team kommt aus dem Terminalnamen.
+  const alphaZap = term("a2", "heddle-alpha-zap-t-1", {
+    "heddle.agent": "zap", "heddle.ticket": "T-1",
   }, { created_ms: NOW - 5 * MIN });
-  const betaAda = term("b2", "fab-beta-ada-t-2", {
-    "fab.agent": "ada", "fab.ticket": "T-2",
+  const betaAda = term("b2", "heddle-beta-ada-t-2", {
+    "heddle.agent": "ada", "heddle.ticket": "T-2",
   });
   const betaSub = term("b3", "sub", {}, { parent: "b2" });
 
@@ -226,10 +226,10 @@ test("zwei Teams mit eigenem Orchestrator: Team oben, Agenten eingerückt, Subag
   assert.equal(teams[1].count, 3);
 });
 
-test("ohne Team-Label entscheidet der Name, der längste Teamname gewinnt; Legacy-Orchestrator ins erste Team", () => {
-  const legacy = term("o1", "fab-orchestrator", { "fab.role": "orchestrator" });
-  const web = term("w1", "fab-acme-web-ada-t-3", { "fab.agent": "ada", "fab.ticket": "T-3" });
-  const core = term("c1", "fab-acme-zap-t-4", { "fab.agent": "zap", "fab.ticket": "T-4" });
+test("ohne Team-Label entscheidet der Name, der längste Teamname gewinnt; Orchestrator ohne Team ins erste Team", () => {
+  const legacy = term("o1", "heddle-orchestrator", { "heddle.role": "orchestrator" });
+  const web = term("w1", "heddle-acme-web-ada-t-3", { "heddle.agent": "ada", "heddle.ticket": "T-3" });
+  const core = term("c1", "heddle-acme-zap-t-4", { "heddle.agent": "zap", "heddle.ticket": "T-4" });
 
   const { rows, teams } = fabricRows(
     [legacy, web, core], [], [], [], NOW,
@@ -237,7 +237,7 @@ test("ohne Team-Label entscheidet der Name, der längste Teamname gewinnt; Legac
   );
 
   assert.deepEqual(teams.map((team) => team.name), ["acme", "acme-web"]);
-  // Das alte globale `fab-orchestrator` gehört zum ersten (Legacy-)Team.
+  // Ohne Team-Label gehört der Orchestrator zum ersten (Legacy-)Team.
   assert.equal(teams[0].orchestrator.address, "o1");
   assert.deepEqual(teams[0].rows.map((row) => [row.address, row.depth]), [
     ["o1", 0],
@@ -251,14 +251,14 @@ test("ohne Team-Label entscheidet der Name, der längste Teamname gewinnt; Legac
 });
 
 test("Gruppen folgen der Team-Reihenfolge, Unbekannte alphabetisch", () => {
-  const zulu = term("z1", "fab-zulu-orchestrator", {
-    "fab.role": "orchestrator", "fab.team": "zulu",
+  const zulu = term("z1", "heddle-zulu-orchestrator", {
+    "heddle.role": "orchestrator", "heddle.team": "zulu",
   });
-  const alpha = term("a1", "fab-alpha-orchestrator", {
-    "fab.role": "orchestrator", "fab.team": "alpha",
+  const alpha = term("a1", "heddle-alpha-orchestrator", {
+    "heddle.role": "orchestrator", "heddle.team": "alpha",
   });
-  const gamma = term("g1", "fab-gamma-x-t-1", {
-    "fab.agent": "x", "fab.ticket": "T-1", "fab.team": "gamma",
+  const gamma = term("g1", "heddle-gamma-x-t-1", {
+    "heddle.agent": "x", "heddle.ticket": "T-1", "heddle.team": "gamma",
   });
 
   const { teams } = fabricRows(
@@ -276,11 +276,11 @@ test("freie Agenten: Space-Orchestrator ja, Fabric-Terminals und ihre Kinder nei
   const space = term("t7q", "orchestrator", { "hub.role": "orchestrator" }, {
     status: "done", title: "orchestrator",
   });
-  const teamOrch = term("t118", "fab-herdr-app-orchestrator", {
-    "fab.role": "orchestrator",
+  const teamOrch = term("t118", "heddle-herdr-app-orchestrator", {
+    "heddle.role": "orchestrator",
   }, { status: "done" });
-  const zapAgent = term("t119", "fab-herdr-app-zap-t-43", {
-    "fab.agent": "zap", "fab.ticket": "T-43",
+  const zapAgent = term("t119", "heddle-herdr-app-zap-t-43", {
+    "heddle.agent": "zap", "heddle.ticket": "T-43",
   }, { status: "working" });
   const free = term("t10b", "autopilot", {}, { status: "working", title: "autopilot" });
   const child = term("t8z", "kind", {}, { parent: "t119", status: "idle" });
@@ -360,8 +360,8 @@ test("Kürzung langer Aufgaben, Gruppenzähler 0/3 und N aktiv", () => {
 // --- Veröffentlichter Snapshot für andere Mods ------------------------------
 
 test("hiddenAgentAddresses: Fabric samt Nachfahren und freie Karten, reine Shells nicht", () => {
-  const orch = term("t8k", "fab-orchestrator", { "fab.role": "orchestrator" });
-  const agent = term("t8x", "fab-zap-t-12", { "fab.agent": "zap", "fab.ticket": "T-12" });
+  const orch = term("t8k", "heddle-orchestrator", { "heddle.role": "orchestrator" });
+  const agent = term("t8x", "heddle-zap-t-12", { "heddle.agent": "zap", "heddle.ticket": "T-12" });
   const sub = term("t8z", "kind", {}, { parent: "t8x" });
   const grand = term("t8g", "enkel", {}, { parent: "t8z" });
   const space = term("t7q", "orchestrator", { "hub.role": "orchestrator" }, { status: "done" });
@@ -391,11 +391,11 @@ test("hiddenAgentAddresses: Fabric samt Nachfahren und freie Karten, reine Shell
 test("Kartenname kommt vom Label, die Aufgabe aus dem bereinigten Titel", () => {
   const [card] = freeAgentCards([
     term("o1", "orchestrator", { "hub.role": "orchestrator" }, {
-      status: "working", title: "π > FABRIC: Build fab tick ✨",
+      status: "working", title: "π > FABRIC: Build heddle tick ✨",
     }),
   ], [], []).cards;
   assert.equal(card.name, "orchestrator");
-  assert.equal(card.task, "FABRIC: Build fab tick");
+  assert.equal(card.task, "FABRIC: Build heddle tick");
 });
 
 test("Label vor Terminalname; Programmpräfix vor Statusglyphe und Emoji fallen weg", () => {
@@ -423,10 +423,10 @@ test("ein Titel, der nur den Namen wiederholt, lässt die Aufgabe leer", () => {
 
 // --- Abgrenzung der Fabric-Terminals ---------------------------------------
 
-test("fabricAddresses: Labels, fab-Name, Nachfahrenkette, fremde Eltern, Zyklus", () => {
-  const byAgent = term("a1", "x", { "fab.agent": "zap" });
-  const byRole = term("a2", "x", { "fab.role": "orchestrator" });
-  const byName = term("a3", "fab-ada-t-9", {});
+test("fabricAddresses: Labels, heddle-Name, Nachfahrenkette, fremde Eltern, Zyklus", () => {
+  const byAgent = term("a1", "x", { "heddle.agent": "zap" });
+  const byRole = term("a2", "x", { "heddle.role": "orchestrator" });
+  const byName = term("a3", "heddle-ada-t-9", {});
   const child = term("a4", "kind", {}, { parent: "a1" });
   const grand = term("a5", "enkel", {}, { parent: "a4" });
   const foreignParent = term("b0", "orchestrator", {});
@@ -444,11 +444,11 @@ test("fabricAddresses: Labels, fab-Name, Nachfahrenkette, fremde Eltern, Zyklus"
 // --- Übernahme der bisherigen Agents-Liste ----------------------------------
 
 test("jeder Agent der bisherigen Liste erscheint im Fabric-Abschnitt", () => {
-  // (a) claude ohne fab, (b) omp ohne fab, (c) Subagent eines freien Agenten,
-  // (d) Subagent eines fab-Agenten, (e) gepinnter freier Agent.
-  const orch = term("t8k", "fab-orchestrator", { "fab.role": "orchestrator" });
-  const fabAgent = term("t8x", "fab-zap-t-12", { "fab.agent": "zap", "fab.ticket": "T-12" });
-  const fabSub = term("t8z", "fab-kind", {}, { parent: "t8x", status: "working" });
+  // (a) claude ohne heddle, (b) omp ohne heddle, (c) Subagent eines freien Agenten,
+  // (d) Subagent eines heddle-Agenten, (e) gepinnter freier Agent.
+  const orch = term("t8k", "heddle-orchestrator", { "heddle.role": "orchestrator" });
+  const fabAgent = term("t8x", "heddle-zap-t-12", { "heddle.agent": "zap", "heddle.ticket": "T-12" });
+  const fabSub = term("t8z", "heddle-kind", {}, { parent: "t8x", status: "working" });
   const claude = term("c1", "claude", {}, { status: "working", title: "claude" });
   const omp = term("o1", "omp", {}, { status: null, report: "omp", title: "omp" });
   const free = term("f1", "frei", {}, { status: "blocked", title: "frei" });

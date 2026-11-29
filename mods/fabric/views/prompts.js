@@ -21,7 +21,7 @@ function promptList(app, cx, t) {
     return v_flex().w(LIST).min_w(LIST).h_full().border_r(1).border_color(t.border)
       .child(ui.emptyState(t, {
         title: "Keine Prompts",
-        text: "fab liefert die Liste über `prompt list --json`.",
+        text: "heddle liefert die Liste über `prompt list --json`.",
       }));
   }
   return v_flex()
@@ -115,12 +115,12 @@ function editorPane(app, cx, t) {
     .child(
       v_flex().flex_1().min_h(0).p(S.l).gap(S.m)
         .when(unknown.length > 0, (el) => el.child(ui.notice(t,
-          `Unbekannte Platzhalter: ${unknown.map((name) => `{${name}}`).join(", ")}. fab speichert trotzdem und warnt.`, "warn")))
+          `Unbekannte Platzhalter: ${unknown.map((name) => `{${name}}`).join(", ")}. heddle speichert trotzdem und warnt.`, "warn")))
         .when(app.promptName === "preamble", (el) => el.child(legend(t)))
         .child(app.promptEditor
           ? ui.editor(t, app.promptEditor, { fill: true })
           : ui.loading(t, "Prompt wird geladen …"))
-        .child(ui.hint(t, "Markdown. Speichern schreibt die Datei über `fab prompt set`.")),
+        .child(ui.hint(t, "Markdown. Speichern schreibt die Datei über `heddle prompt set`.")),
     );
 }
 

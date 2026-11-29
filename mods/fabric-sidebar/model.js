@@ -27,24 +27,23 @@ export function roleLabel(role) {
   return ROLE_WORDS[role] ?? String(role);
 }
 
-/** `fab-zap-t-12` → `T-12`; nur der Rückfall, wenn das Label `fab.ticket` fehlt. */
+/** `heddle-zap-t-12` → `T-12`; nur der Rückfall, wenn das Label `heddle.ticket` fehlt. */
 export function ticketFromName(name) {
-  const match = /^fab-(.+?)-(t-\d+)$/i.exec(String(name ?? ""));
+  const match = /^heddle-(.+?)-(t-\d+)$/i.exec(String(name ?? ""));
   return match ? match[2].toUpperCase() : null;
 }
 
-/** Fabric-Terminal oder null. Orchestrator: Label `fab.role=orchestrator` oder
-    Name `fab-orchestrator` (alt) bzw. `fab-<team>-orchestrator`. */
+/** Fabric-Terminal oder null. Orchestrator: Label `heddle.role=orchestrator` oder
+    Name `heddle-<team>-orchestrator`. */
 export function fabricEntry(terminal) {
   if (!terminal || typeof terminal !== "object") return null;
   const labels = terminal.labels && typeof terminal.labels === "object" ? terminal.labels : {};
   const name = String(terminal.name ?? "");
-  const role = String(labels["fab.role"] ?? "");
+  const role = String(labels["heddle.role"] ?? "");
   const orchestrator = role === "orchestrator"
-    || name === "fab-orchestrator"
-    || /^fab-.+-orchestrator$/.test(name);
-  const agent = labels["fab.agent"] ? String(labels["fab.agent"]) : "";
-  const rawTicket = labels["fab.ticket"] ? String(labels["fab.ticket"]) : ticketFromName(name);
+    || /^heddle-.+-orchestrator$/.test(name);
+  const agent = labels["heddle.agent"] ? String(labels["heddle.agent"]) : "";
+  const rawTicket = labels["heddle.ticket"] ? String(labels["heddle.ticket"]) : ticketFromName(name);
   if (!orchestrator && !agent) return null;
   return {
     address: String(terminal.address ?? name),
@@ -99,13 +98,13 @@ function inheritedEntry(terminal, parent, address) {
   };
 }
 
-/** Team aus dem Terminalnamen `fab-<team>-…`; der längste bekannte Name gewinnt. */
+/** Team aus dem Terminalnamen `heddle-<team>-…`; der längste bekannte Name gewinnt. */
 function teamFromName(name, known) {
   const value = String(name ?? "");
-  if (!value.startsWith("fab-")) return null;
+  if (!value.startsWith("heddle-")) return null;
   let best = "";
   for (const team of known) {
-    if (team.length > best.length && value.startsWith(`fab-${team}-`)) best = team;
+    if (team.length > best.length && value.startsWith(`heddle-${team}-`)) best = team;
   }
   return best || null;
 }
@@ -113,13 +112,13 @@ function teamFromName(name, known) {
 /** Zeilen für die Seitenleiste, nach Team gruppiert; je Team der Orchestrator
     zuerst, Agenten darunter eingerückt.
 
-    Team: Label `fab.team`, sonst vom Elternknoten, sonst aus dem Terminalnamen
-    `fab-<team>-…`, sonst das Legacy-Team (erstes Team im Roster, sonst
+    Team: Label `heddle.team`, sonst vom Elternknoten, sonst aus dem Terminalnamen
+    `heddle-<team>-…`, sonst das Legacy-Team (erstes Team im Roster, sonst
     `"Fabric"`). Eltern sind, in dieser Reihenfolge: ein Fabric-Terminal aus
     `parent` (echte Subagenten, `hc run` ohne `--no-parent`), sonst der
     Orchestrator des Teams. Fabric startet Agenten mit `--no-parent`; sie stehen
     deshalb als Kinder ihres Team-Orchestrators. Subagenten tragen keine
-    `fab.*`-Labels und werden über ihre `parent`-Kette aufgenommen. */
+    `heddle.*`-Labels und werden über ihre `parent`-Kette aufgenommen. */
 export function fabricRows(
   terminals = [], listed = [], tickets = [], roster = [], now = Date.now(), teams = [],
 ) {
@@ -179,7 +178,7 @@ export function fabricRows(
     const labels = item.terminal.labels && typeof item.terminal.labels === "object"
       ? item.terminal.labels
       : {};
-    let team = String(labels["fab.team"] ?? "").trim();
+    let team = String(labels["heddle.team"] ?? "").trim();
     if (!team) {
       const parentAddress = typeof item.terminal.parent === "string" ? item.terminal.parent : "";
       if (parentAddress && included.has(parentAddress)) team = teamOf(parentAddress);
@@ -252,8 +251,7 @@ export function fabricRows(
     const groupNodes = grouped.get(name) ?? [];
     if (groupNodes.length === 0) continue;
     const heads = groupNodes.filter((node) => node.orchestrator);
-    // Das alte globale `fab-orchestrator` weicht dem Team-Orchestrator.
-    const head = heads.find((node) => node.name !== "fab-orchestrator") ?? heads[0] ?? null;
+    const head = heads[0] ?? null;
     if (!orchestrator && head) orchestrator = head;
 
     const agents = groupNodes.filter((node) => !node.orchestrator);
@@ -289,7 +287,7 @@ export function fabricRows(
 
 // --- Freie Agenten ohne Fabric-Team -----------------------------------------
 // Eigener Agenten-Abschnitt: Terminals, deren Programm einen Status meldet
-// (OSC 7501) und die weder ein `fab.*`-Label noch einen `fab-…`-Namen tragen
+// (OSC 7501) und die weder ein `heddle.*`-Label noch einen `heddle-…`-Namen tragen
 // und auch nicht über `parent` an einem Fabric-Terminal hängen. Der
 // Space-Orchestrator wird über `hub.role` oder den Namen `orchestrator` erkannt.
 
@@ -355,7 +353,7 @@ export function fabricAddresses(terminals = []) {
     if (!terminal || typeof terminal !== "object") continue;
     const labels = labelsOf(terminal);
     const name = String(terminal.name ?? "");
-    if (labels["fab.agent"] || labels["fab.role"] || /^fab-/i.test(name)) {
+    if (labels["heddle.agent"] || labels["heddle.role"] || /^heddle-/i.test(name)) {
       direct.add(addressOf(terminal));
     }
   }
@@ -657,7 +655,7 @@ export function inboxCount(index = {}) {
 
 export const TICK_INTERVAL_MS = 60000;
 
-/** Ist der nächste `fab tick` fällig? Ohne bekannten Versuch sofort.
+/** Ist der nächste `heddle tick` fällig? Ohne bekannten Versuch sofort.
  *  Die Instanzen teilen `fabric.tickAttempt`, damit nur ein Lauf startet. */
 export function tickDue(lastAttempt, now = Date.now(), interval = TICK_INTERVAL_MS) {
   const stamp = Number(lastAttempt);

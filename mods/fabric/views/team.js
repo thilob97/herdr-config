@@ -142,7 +142,7 @@ function blueprintCard(app, cx, t) {
 }
 
 // Programm, Modell und Flags des Orchestrators: Teil des Teamformulars,
-// gespeichert mit dem Team (fab team edit --orchestrator-argv-json); wirken
+// gespeichert mit dem Team (heddle team edit --orchestrator-argv-json); wirken
 // beim nächsten (Neu-)Start.
 function settingRow(t, label, child) {
   return h_flex()
@@ -239,7 +239,7 @@ function orchestratorBlock(app, cx, t, team) {
         busy,
         disabled: blocked || Boolean(state?.live),
         reason: state?.live ? "Läuft bereits" : "",
-        tooltip: `Orchestrator ${team.name} starten (fab orchestrator start ${team.name})`,
+        tooltip: `Orchestrator ${team.name} starten (heddle orchestrator start ${team.name})`,
         onClick: (cx) => app.orchestrator("start", team.name, cx),
       }))
       .child(ui.button(t, {
@@ -249,7 +249,7 @@ function orchestratorBlock(app, cx, t, team) {
         small: true,
         disabled: blocked || !state?.live,
         reason: state?.live ? "" : "Läuft nicht",
-        tooltip: `Orchestrator ${team.name} stoppen (fab orchestrator stop ${team.name})`,
+        tooltip: `Orchestrator ${team.name} stoppen (heddle orchestrator stop ${team.name})`,
         onClick: (cx) => app.orchestrator("stop", team.name, cx),
       }))
       .child(ui.button(t, {
@@ -259,7 +259,7 @@ function orchestratorBlock(app, cx, t, team) {
         small: true,
         busy,
         disabled: blocked,
-        tooltip: `Orchestrator ${team.name} neu starten (fab orchestrator restart ${team.name})`,
+        tooltip: `Orchestrator ${team.name} neu starten (heddle orchestrator restart ${team.name})`,
         onClick: (cx) => app.orchestrator("restart", team.name, cx),
       }))
       .child(ui.button(t, {
@@ -573,7 +573,7 @@ function teamCard(app, cx, t, team) {
         onClick: (cx) => app.saveTeam(team.name, cx),
       }))
       .child(div().flex_1())
-      .child(ui.hint(t, "Speichern ersetzt Repos und Mitglieder als ganze Liste (fab team edit).")),
+      .child(ui.hint(t, "Speichern ersetzt Repos und Mitglieder als ganze Liste (heddle team edit).")),
     ...(error ? [ui.notice(t, error.text, error.level)] : []),
   ], { id: `fabric-team-card-${team.name}`, padding: S.m, gap: S.m });
 }
@@ -595,7 +595,7 @@ export function renderTeam(app, cx, t) {
       label: "Neues Team",
       icon: "plus",
       primary: true,
-      tooltip: "Team anlegen (fab team add)",
+      tooltip: "Team anlegen (heddle team add)",
       onClick: (cx) => app.openNewTeam(cx),
     });
   const newBlueprint = narrow
@@ -655,7 +655,7 @@ export function renderTeam(app, cx, t) {
                 label: "Neues Team",
                 icon: "plus",
                 small: true,
-                tooltip: "Team anlegen (fab team add)",
+                tooltip: "Team anlegen (heddle team add)",
                 onClick: (cx) => app.openNewTeam(cx),
               }),
             })))
@@ -706,7 +706,7 @@ export function renderTeamPromptDrawer(app, cx, t) {
     app.teamPromptLoading
       ? ui.loading(t, "Prompt wird geladen …")
       : ui.editor(t, prompt.editor, { height: 360 }),
-    ui.hint(t, "Speichern ruft fab prompt set orchestrator --team und schreibt nur diesen Prompt."),
+    ui.hint(t, "Speichern ruft heddle prompt set orchestrator --team und schreibt nur diesen Prompt."),
     ...(app.errorFor("team-prompt")
       ? [ui.notice(t, app.errorFor("team-prompt").text, app.errorFor("team-prompt").level)]
       : []),

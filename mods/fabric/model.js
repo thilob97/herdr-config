@@ -105,7 +105,7 @@ export const INBOX_WORDS = {
   decision: "Entscheidung",
 };
 
-// Erlaubte Wechsel. `done` gibt es nur über `fab accept`; `dropped` lässt sich
+// Erlaubte Wechsel. `done` gibt es nur über `heddle accept`; `dropped` lässt sich
 // wieder öffnen. Die Oberfläche bietet nur diese Wege an.
 const TRANSITIONS = {
   draft: ["todo", "dropped"],
@@ -118,7 +118,7 @@ const TRANSITIONS = {
 
 /** Status, die das Select im Detail anbietet, mit `disabled` und Grund.
  *  „Verworfen“ trägt `drop: true`: es öffnet immer den Verwerfen-Dialog
- *  (`fab drop`), nie einen direkten Statuswechsel. */
+ *  (`heddle drop`), nie einen direkten Statuswechsel. */
 export function statusOptions(current) {
   const allowed = TRANSITIONS[current] ?? [];
   const options = [{ key: current, label: statusWord(current), disabled: false, reason: "" }];
@@ -164,7 +164,7 @@ export function openBlockers(ticket, tickets) {
     .map((entry) => entry.id);
 }
 
-/** Was fehlt für `fab dispatch`? Leer heißt: bereit. */
+/** Was fehlt für `heddle dispatch`? Leer heißt: bereit. */
 export function dispatchBlockers(ticket, tickets = []) {
   const missing = [];
   if (!ticket?.repo) missing.push("Repo fehlt");
@@ -188,12 +188,12 @@ export function changesGate(changes, seenHead) {
   return { enabled: true, reason: "" };
 }
 
-/** `fab diff <id> --json`; mit `file` zusätzlich `--file=<pfad>`. */
+/** `heddle diff <id> --json`; mit `file` zusätzlich `--file=<pfad>`. */
 export function diffArgs(id, { file = null } = {}) {
   return ["diff", id, "--json", ...(file ? [`--file=${file}`] : [])];
 }
 
-/** `fab diff <id> --file=<pfad>` für den Sprung in eine einzelne Datei. */
+/** `heddle diff <id> --file=<pfad>` für den Sprung in eine einzelne Datei. */
 export function diffFileArgs(id, file) {
   return ["diff", id, `--file=${file}`];
 }
@@ -216,7 +216,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       label: "Ausformulieren lassen",
       kind: "primary",
       icon: "sparkle",
-      command: "fab comment",
+      command: "heddle comment",
       hint: FORMULATE_COMMENT,
     });
   }
@@ -227,7 +227,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       label: "Verteilen",
       kind: "primary",
       icon: "send",
-      command: "fab dispatch",
+      command: "heddle dispatch",
       disabled: missing.length > 0,
       reason: missing.join(" · "),
     });
@@ -237,7 +237,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       id: "verify",
       label: "Prüfen",
       icon: "check",
-      command: "fab verify",
+      command: "heddle verify",
       disabled: !ticket?.worktree,
       reason: ticket?.worktree ? "" : "Kein Worktree – erst verteilen",
     });
@@ -245,7 +245,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       id: "wake",
       label: "Agent wecken…",
       icon: "bell",
-      command: "fab wake",
+      command: "heddle wake",
       disabled: !ticket?.assignee,
       reason: ticket?.assignee ? "" : "Kein Zuständiger",
     });
@@ -257,7 +257,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       label: "Abnehmen",
       kind: "primary",
       icon: "check",
-      command: "fab accept",
+      command: "heddle accept",
       confirm: "accept",
       disabled: !gate.enabled,
       reason: gate.reason,
@@ -266,7 +266,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       id: "reject",
       label: "Zurück mit Feedback",
       icon: "undo",
-      command: "fab reject",
+      command: "heddle reject",
       hint: "Der Text aus dem Kommentarfeld wird das Feedback.",
     });
   }
@@ -276,7 +276,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       label: "Verwerfen…",
       kind: "danger",
       icon: "trash",
-      command: "fab drop",
+      command: "heddle drop",
       confirm: "drop",
     });
   }
@@ -285,7 +285,7 @@ export function actionBar(ticket, tickets = [], changes = null, seenHead = "") {
       id: "reopen",
       label: "Wieder öffnen",
       icon: "undo",
-      command: "fab status",
+      command: "heddle status",
     });
   }
   return actions;
@@ -569,7 +569,7 @@ export function argvSummary(program, model, flags) {
 
 // ---------- Anhänge ----------
 
-/** Bildtypen, die `fab attach` annimmt. */
+/** Bildtypen, die `heddle attach` annimmt. */
 export const IMAGE_TYPES = ["png", "jpg", "jpeg", "gif", "webp"];
 /** Kurzhinweis für Eingabefelder. */
 export const IMAGE_HINT = "png, jpg, jpeg, gif, webp";
@@ -588,12 +588,12 @@ export function isImagePath(path) {
   return IMAGE_TYPES.includes(clean.slice(dot + 1).toLowerCase());
 }
 
-/** Alle relativen Bildverweise in Reihenfolge, ohne Dedupe: { alt, path, markdown }. */
+/** Alle Bildverweise in Reihenfolge, ohne Dedupe: { alt, path, markdown }.
+ *  Die Lesemodelle tragen absolute Pfade unter `$HEDDLE_HOME/cache/attachments/…`. */
 export function imageRefs(text) {
   const refs = [];
   for (const match of String(text ?? "").matchAll(IMAGE_MARKDOWN)) {
     const path = match[2];
-    if (path.startsWith("/") || /^https?:/i.test(path)) continue;
     if (!isImagePath(path)) continue;
     refs.push({ alt: match[1], path, markdown: match[0] });
   }
@@ -603,22 +603,6 @@ export function imageRefs(text) {
 /** Bild-Markdown durch seinen Alt-Text ersetzen; leerer Alt-Text entfernt den Verweis. */
 export function stripImages(text) {
   return String(text ?? "").replace(IMAGE_MARKDOWN, "$1");
-}
-
-/** Alte Anhangspfade (`data/fabric/attachments/…`) auf den Cache-Pfad aus dem
- *  Lesemodell abbilden; neue Markdown-Verweise zeigen schon dorthin. */
-export function attachmentPaths(ticket) {
-  const map = new Map();
-  const id = ticket?.id;
-  for (const item of ticket?.attachments ?? []) {
-    const cache = String(item?.cache_path ?? "").trim();
-    if (!cache) continue;
-    const old = String(item?.path ?? "").trim();
-    if (old) map.set(old, cache);
-    const name = String(item?.name ?? "").trim();
-    if (id && name) map.set(`data/fabric/attachments/${id}/${name}`, cache);
-  }
-  return map;
 }
 
 /** Anhang an `range` einfügen: { text, caret }. Leerraum bleibt, sonst ein Trennzeichen. */
@@ -728,7 +712,7 @@ export function proposalStatusWord(status) {
   }
 }
 
-/** `fab decide`; der Satz steht hinter `--`, damit auch ein führendes `-` Text bleibt. */
+/** `heddle decide`; der Satz steht hinter `--`, damit auch ein führendes `-` Text bleibt. */
 export function decideConfirmArgs(id, proposal, from = "mensch") {
   return ["decide", "confirm", id, proposal, `--from=${from}`];
 }
@@ -770,7 +754,7 @@ function openProposalCard(kind, ticket, proposal, index) {
     ticket: ticketId,
     sentence: decisionSentence(text),
     question: proposalQuestion(text),
-    context: proposalContext(proposal?.by, proposal?.reason, ticketId, "fab"),
+    context: proposalContext(proposal?.by, proposal?.reason, ticketId, "heddle"),
     consequences: proposalConsequences(kind),
     status: "open",
     statusWord: proposalStatusWord("open"),
@@ -888,7 +872,7 @@ export function commentDecisionHint(comment, cards = []) {
 }
 
 /** Kontextvorschau als Anzeigewerte: Text, Zeichen, Obergrenze und die Zeile
- *  darüber. `chars`, `limit` und `clipped` kommen aus `fab context --json`;
+ *  darüber. `chars`, `limit` und `clipped` kommen aus `heddle context --json`;
  *  fehlen sie, zählt der Text, die Obergrenze bleibt 0 und nur der echte
  *  Kürzungshinweis am Ende gilt als gekürzt. */
 export function contextDisplay(data) {
@@ -986,7 +970,7 @@ export function teamSaveArgs(team, form, { briefFile = "" } = {}) {
   if (!repos.length) return { error: "Team braucht mindestens ein Repo." };
   if (!members.length) return { error: "Team braucht mindestens ein Mitglied." };
   if (!reviewer) return { error: "Bitte eine Prüferin oder einen Prüfer wählen." };
-  // Ob der Prüfer Mitglied ist, entscheidet fab (`Prüfer muss Mitglied des Teams sein`).
+  // Ob der Prüfer Mitglied ist, entscheidet heddle (`Prüfer muss Mitglied des Teams sein`).
   for (const member of members) {
     if (member.max_cost !== "" && typeof member.max_cost !== "number") {
       return { error: `max-cost für ${member.blueprint} muss eine ganze Zahl ≥ 0 sein.` };
@@ -996,7 +980,7 @@ export function teamSaveArgs(team, form, { briefFile = "" } = {}) {
     return { error: "Sitzungen müssen zwischen 1 und 16 liegen." };
   }
   const args = ["team", "edit", name];
-  // Ein leerer Feldwert ist kein Rename; fab prüft den neuen Namen selbst.
+  // Ein leerer Feldwert ist kein Rename; heddle prüft den neuen Namen selbst.
   const nextName = String(form?.name ?? "").trim();
   if (nextName && nextName !== name) args.push(`--rename=${nextName}`);
   for (const repo of repos) args.push("--repo", repo);
@@ -1033,7 +1017,7 @@ const TEAM_NAME = /^[a-z][a-z0-9_-]{0,15}$/;
 const TEAM_NAME_ERROR = "Teamname: 1–16 Zeichen, nur Kleinbuchstaben, Ziffern, „_“ und „-“, beginnend mit einem Buchstaben.";
 
 /** Anlegeargumente eines neuen Teams. Prüft wie `teamSaveArgs`; das
- *  Orchestrator-Prompt wählt fab selbst (`prompts/orchestrator-<name>.md`). */
+ *  Orchestrator-Prompt wählt heddle selbst (`prompts/orchestrator-<name>.md`). */
 export function teamAddArgs(form) {
   const name = String(form?.name ?? "").trim();
   const repos = (form?.repos ?? []).map((repo) => String(repo ?? "").trim()).filter(Boolean);
@@ -1096,7 +1080,7 @@ export function fabricTeams(teams, name) {
   return (teams ?? []).filter((team) => team?.name && teamFabric(team) === wanted);
 }
 
-/** Fabric-Zeilen aus `fab fabric list --json` oder aus Roster/Index. */
+/** Fabric-Zeilen aus `heddle fabric list --json` oder aus Roster/Index. */
 export function fabricOptions(source) {
   const raw = Array.isArray(source) ? source
     : Array.isArray(source?.fabrics) ? source.fabrics
@@ -1219,7 +1203,7 @@ export function teamFabricArgs(name, fabric) {
   return { args: ["team", "edit", team, `--fabric=${target}`, "--from=mensch"], name: team, fabric: target };
 }
 
-/** `fab report`-Argumente; --team und --fabric schließen sich aus. */
+/** `heddle report`-Argumente; --team und --fabric schließen sich aus. */
 export function reportArgs({ days = 14, team = "", fabric = "" } = {}) {
   const args = ["report", `--days=${days}`, "--json"];
   if (team) args.push(`--team=${team}`);
@@ -1545,7 +1529,7 @@ export function sessionStatus(status) {
 }
 
 /** Chips für `ticket.sessions`: das Terminal wird über seine Adresse gesucht, sonst
- *  über den Namen `fab-<agent>-<id>`. `terminals()` und `agents()` kommen von herdr.
+ *  über den Namen `heddle-<agent>-<id>`. `terminals()` und `agents()` kommen von herdr.
  *  `ended` heißt: es gibt kein laufendes Terminal; solche Chips sind nicht klickbar. */
 export function sessionChips(sessions, terminals = [], agents = [], ticketId = "") {
   const byAddress = new Map();
@@ -1559,7 +1543,7 @@ export function sessionChips(sessions, terminals = [], agents = [], ticketId = "
 
   return (sessions ?? []).filter(Boolean).map((session) => {
     const name = session.name
-      || (session.agent ? `fab-${session.agent}-${String(ticketId).toLowerCase()}` : "");
+      || (session.agent ? `heddle-${session.agent}-${String(ticketId).toLowerCase()}` : "");
     const terminal = (session.terminal && byAddress.get(session.terminal))
       || (name && byName.get(name))
       || null;
@@ -1819,7 +1803,7 @@ export function inboxRetry(entry) {
   return { agent, args: wakeArgs(ticket, agent, "mensch", "Erneut starten") };
 }
 
-/** `fab lesson`-Argumente für „Bestätigen“ und „Verwerfen“. */
+/** `heddle lesson`-Argumente für „Bestätigen“ und „Verwerfen“. */
 export function lessonArgs(id, action, value, from = "mensch") {
   return ["lesson", action, id, value, `--from=${from}`];
 }
@@ -1971,7 +1955,7 @@ export function actorLabel(name) {
   if (name === "orchestrator") return "Orchestrator";
   if (name === "mensch") return "Mensch";
   if (name === "flow") return "Workflow";
-  if (name === "fab") return "Fabric";
+  if (name === "heddle") return "Fabric";
   return String(name ?? "");
 }
 
@@ -2106,8 +2090,8 @@ export const PLACEHOLDERS = {
   context: "Steckbrief und Team-Brief",
 };
 
-/** Unbekannte Platzhalter im Text, ohne Doppelte. Gleiche Liste wie KNOWN in
- *  fabric/fablib/prompts.py. */
+/** Unbekannte Platzhalter im Text, ohne Doppelte. Gleiche Liste wie im
+ *  heddle-Repo (`prompts`). */
 export function unknownPlaceholders(text, allowed = Object.keys(PLACEHOLDERS)) {
   const known = new Set(allowed);
   const found = new Set();
@@ -2236,17 +2220,16 @@ export function orchestratorColorKey(state) {
 }
 
 /** Der Orchestrator aus dem live-Terminal, mit dem gespeicherten Stand als Rücken.
- *  `team` grenzt die Terminals über `fab.team` bzw. den Terminalnamen ein. */
+ *  `team` grenzt die Terminals über `heddle.team` bzw. den Terminalnamen ein. */
 export function liveOrchestrator(state, terminals = [], team = "") {
   const row = (terminals ?? []).find((entry) => {
     const name = String(entry?.name ?? "");
     const labels = entry?.labels && typeof entry.labels === "object" ? entry.labels : {};
-    const orchestrator = name === "fab-orchestrator"
-      || labels["fab.role"] === "orchestrator"
-      || /^fab-.+-orchestrator$/.test(name);
+    const orchestrator = labels["heddle.role"] === "orchestrator"
+      || /^heddle-.+-orchestrator$/.test(name);
     if (!orchestrator) return false;
     if (!team) return true;
-    return labels["fab.team"] === team || name === `fab-${team}-orchestrator`;
+    return labels["heddle.team"] === team || name === `heddle-${team}-orchestrator`;
   });
   if (!row) {
     if (state?.live) return { ...state };
@@ -2261,11 +2244,11 @@ export function liveOrchestrator(state, terminals = [], team = "") {
   };
 }
 
-/** Laufende Sessions eines Agenten aus `terminals()` (Labels `fab.agent` oder Name). */
+/** Laufende Sessions eines Agenten aus `terminals()` (Labels `heddle.agent` oder Name). */
 export function liveAgentSessions(name, terminals = []) {
   return (terminals ?? [])
-    .filter((row) => row?.labels?.["fab.agent"] === name
-      || (row?.name && row.name.startsWith(`fab-${name}-`)))
+    .filter((row) => row?.labels?.["heddle.agent"] === name
+      || (row?.name && row.name.startsWith(`heddle-${name}-`)))
     .map((row) => ({
       name: row.name ?? "",
       terminal: row.address ?? "",
@@ -2321,19 +2304,19 @@ export function commentArgs(id, text, from = "mensch", { noWake = false } = {}) 
   return args;
 }
 
-/** `fab accept`; mit `prOnly` entsteht nur der PR, der Merge bleibt aus. */
+/** `heddle accept`; mit `prOnly` entsteht nur der PR, der Merge bleibt aus. */
 export function acceptArgs(id, { prOnly = false } = {}) {
   return ["accept", id, ...(prOnly ? ["--pr-only"] : [])];
 }
 
-/** Erste PR-Adresse aus der Ausgabe von `fab accept`; leer, wenn keine. */
+/** Erste PR-Adresse aus der Ausgabe von `heddle accept`; leer, wenn keine. */
 export function prUrl(text) {
   const match = String(text ?? "").match(/https:\/\/\S+\/pull\/\d+/);
   return match ? match[0] : "";
 }
 
 export function rejectArgs(id, feedback) {
-  // `fab reject` schreibt immer als `mensch` und kennt kein `--from`.
+  // `heddle reject` schreibt immer als `mensch` und kennt kein `--from`.
   return ["reject", id, "--", feedback];
 }
 
@@ -2361,7 +2344,7 @@ export function repoSetArgs(path, key, text, from = "mensch") {
 
 // ---------- Wissensordner ----------
 
-/** `fab knowledge add`-Argumente; `--name` und `--force` nur wenn gesetzt. */
+/** `heddle knowledge add`-Argumente; `--name` und `--force` nur wenn gesetzt. */
 export function knowledgeAddArgs(path, file, { name = "", force = false, from = "mensch" } = {}) {
   return [
     "knowledge", "add", path, file,
@@ -2371,12 +2354,12 @@ export function knowledgeAddArgs(path, file, { name = "", force = false, from = 
   ];
 }
 
-/** `fab knowledge note`-Argumente. */
+/** `heddle knowledge note`-Argumente. */
 export function knowledgeNoteArgs(path, name, text, from = "mensch") {
   return ["knowledge", "note", path, name, `--text=${text}`, `--from=${from}`];
 }
 
-/** `fab knowledge rm`-Argumente. */
+/** `heddle knowledge rm`-Argumente. */
 export function knowledgeRemoveArgs(path, name, from = "mensch") {
   return ["knowledge", "rm", path, name, `--from=${from}`];
 }
@@ -2521,7 +2504,7 @@ const FLOW_TRIGGER_WORDS = {
   main_red: "main rot",
 };
 
-const FLOW_ACTION_WORDS = { shell: "Shell", fab: "fab", notify: "Benachrichtigung" };
+const FLOW_ACTION_WORDS = { shell: "Shell", heddle: "heddle", notify: "Benachrichtigung" };
 
 /** Knotenzustand auf Deutsch. Unbekanntes bleibt stehen. */
 export const flowStatusWord = (status) =>
@@ -2682,7 +2665,7 @@ function flowNodeText(node) {
     return { label: title || agent || "Agent", detail: title && agent ? agent : "" };
   }
   if (kind === "action") {
-    const words = { shell: "Shell", fab: "fab", notify: "Benachrichtigung" };
+    const words = { shell: "Shell", heddle: "heddle", notify: "Benachrichtigung" };
     const command = node.action === "notify" ? node.text : node.command;
     return { label: words[node.action] ?? (node.action || "Aktion"), detail: oneLine(command, 80) };
   }
@@ -2835,11 +2818,11 @@ export function flowNodeTicket(step) {
 
 // ---------- Workflows: Definitionen, Builder und Prüfung ----------
 
-// Dieselben Werte und Meldungen wie `fabric/fablib/flows.py`, damit der
-// Builder nichts baut, was `fab flow add` ablehnt.
+// Dieselben Werte und Meldungen wie im heddle-Repo, damit der Builder nichts
+// baut, was `heddle flow add` ablehnt.
 export const FLOW_NODE_TYPES = ["trigger", "agent", "action", "condition", "approval", "end"];
 export const FLOW_TRIGGER_TYPES = ["manual", "cron", "ticket_done", "github_issue", "main_red"];
-export const FLOW_ACTION_TYPES = ["shell", "fab", "notify"];
+export const FLOW_ACTION_TYPES = ["shell", "heddle", "notify"];
 
 /** Tiefe Kopie reiner JSON-Werte; Reihenfolge der Felder bleibt erhalten. */
 function flowCopy(value) {
@@ -2970,7 +2953,7 @@ export function flowPatchNode(definition, id, patch) {
     if (node[key] === undefined) delete node[key];
   }
   if (node.type === "trigger" && node.trigger !== "cron") delete node.every_minutes;
-  if (node.type === "action" && node.action !== "shell" && node.action !== "fab") {
+  if (node.type === "action" && node.action !== "shell" && node.action !== "heddle") {
     delete node.command;
   }
   if (node.type === "action" && node.action !== "notify") delete node.text;
@@ -3140,7 +3123,7 @@ function flowCycles(edges) {
   return found;
 }
 
-/** Prüft eine Definition wie `fab flow add`; sammelt alle Fehler. */
+/** Prüft eine Definition wie `heddle flow add`; sammelt alle Fehler. */
 export function flowValidate(definition) {
   if (!definition || typeof definition !== "object" || Array.isArray(definition)) {
     return { ok: false, errors: ["Workflow-Definition ist kein JSON-Objekt"] };
@@ -3195,7 +3178,7 @@ export function flowValidate(definition) {
         const action = String(raw.action || "").trim();
         if (!FLOW_ACTION_TYPES.includes(action)) {
           errors.push(`${prefix}Knoten ${id} hat unbekannte Aktion ${action || "—"}`);
-        } else if ((action === "shell" || action === "fab") && !String(raw.command || "").trim()) {
+        } else if ((action === "shell" || action === "heddle") && !String(raw.command || "").trim()) {
           errors.push(`${prefix}Aktion ${id} braucht einen Befehl`);
         }
       } else if (kind === "condition") {
@@ -3626,7 +3609,7 @@ export function pipelineRunTarget(run) {
 }
 
 
-// ---------- Befehle (Seite „Befehle“, Katalog aus `fab commands --json`) ----------
+// ---------- Befehle (Seite „Befehle“, Katalog aus `heddle commands --json`) ----------
 
 /** Schlüssel eines Befehls, z. B. „team add“. */
 export const commandKey = (entry) => (entry?.path ?? []).join(" ");
@@ -3656,7 +3639,7 @@ export function commandDefaults(entry, { ticket = "" } = {}) {
   return values;
 }
 
-/** argv für `fab`: Pfad, Optionen und Schalter, dann `--` und die Positionsargumente.
+/** argv für `heddle`: Pfad, Optionen und Schalter, dann `--` und die Positionsargumente.
  *  Dieselbe Form prüft fabric/tests/test_cli.py für jeden Befehl. Fehlende
  *  Pflichtangaben stehen in `missing`; dann gibt es kein argv. */
 export function commandArgv(entry, values = {}) {
@@ -3692,7 +3675,7 @@ export function commandArgv(entry, values = {}) {
   };
 }
 
-// ---------- Statistik (Seite „Statistik“, Daten aus `fab report --json`) ----------
+// ---------- Statistik (Seite „Statistik“, Daten aus `heddle report --json`) ----------
 
 /** Wählbare Zeiträume der Statistik in Tagen. */
 export const REPORT_RANGES = [7, 14, 30, 90];
@@ -3779,7 +3762,7 @@ export function repoChildPath(parent, name) {
   return `${base}/${leaf}`;
 }
 
-/** `fab repo add` für „Repo hinzufügen“: Ordner übernehmen oder neues Repo anlegen.
+/** `heddle repo add` für „Repo hinzufügen“: Ordner übernehmen oder neues Repo anlegen.
  *  Gibt `{error}` zurück, solange Team, Ort oder Name fehlen bzw. der Name nicht passt. */
 export function repoAddPlan(form = {}) {
   const team = String(form.team ?? "").trim();
