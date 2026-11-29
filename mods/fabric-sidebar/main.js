@@ -5,7 +5,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import {
-  agents, appHome, checking, exec, fonts, openOverlay, run, setAgentOrder,
+  agents, appHome, checking, exec, fonts, home, openOverlay, run, setAgentOrder,
   setShared, settings, shared, spaces, terminals, theme,
 } from "herdr";
 import * as model from "./model.js";
@@ -50,6 +50,11 @@ function normalizeIndex(raw) {
 
 function dbPath() {
   return `${appHome()}/data/fabric/fabric.db`;
+}
+
+/** Die Fabric-CLI: der installierte heddle-Build. */
+function heddleBin() {
+  return `${home()}/.local/bin/heddle`;
 }
 
 function statusColor(t, status) {
@@ -552,7 +557,7 @@ export default class FabricSidebar extends View {
     setShared("fabric.tickAttempt", now);
     this.tickRunning = true;
     cx.spawn(async () => {
-      const call = (args, timeout) => exec(`${appHome()}/fabric/fab`, args, {
+      const call = (args, timeout) => exec(heddleBin(), args, {
         cwd: appHome(), timeout,
       });
       try {
@@ -628,7 +633,7 @@ export default class FabricSidebar extends View {
     cx.notify();
     let failure = null;
     try {
-      const result = await exec(`${appHome()}/fabric/fab`, ["orchestrator", "start", team], {
+      const result = await exec(heddleBin(), ["orchestrator", "start", team], {
         cwd: appHome(), timeout: 120000,
       });
       if (result?.code !== 0) {
@@ -656,7 +661,7 @@ export default class FabricSidebar extends View {
     const command = action === "ack" ? ["alarm", "ack"] : ["autopilot", "resume"];
     let failure = null;
     try {
-      const result = await exec(`${appHome()}/fabric/fab`, command, {
+      const result = await exec(heddleBin(), command, {
         cwd: appHome(), timeout: 30000,
       });
       if (result?.code !== 0) {

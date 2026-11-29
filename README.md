@@ -10,7 +10,7 @@ Meine Herdr-Konfiguration (`~/.config/herdr-app`) und die **Fabric**: ein Ticket
 
 | Teil | Ort |
 |---|---|
-| CLI `fab` | `fabric/fab` (Python 3, nur stdlib), Symlink `~/.local/bin/fab` |
+| CLI `fab` | `heddle` (Go, `~/.local/bin/heddle`), Symlink `~/.local/bin/fab` → heddle; Python-Referenz `fabric/fab` |
 | Roster und Prompts | `fabric/roster.json`, `fabric/prompts/` |
 | Mod `fabric` (Tickets, Inbox, Timeline) | `mods/fabric/` |
 | Layout | `layouts/fabric.json` |

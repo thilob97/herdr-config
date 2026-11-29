@@ -20,6 +20,21 @@ os.environ["FAB_TEST_GUARD"] = "1"
 FAB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fab")
 FABRIC = os.path.dirname(FAB)
 
+
+def program_path():
+    """Pfad, auf den Auftrag und Spawn zeigen.
+
+    Mit `FAB_BIN` prüft die Suite heddle: dann ist es die aufgelöste Binary,
+    sonst Pythons `tick.program_path()`.
+    """
+    binary = os.environ.get("FAB_BIN")
+    if binary:
+        return os.path.realpath(binary)
+    from fabric.fablib import tick
+
+    return tick.program_path()
+
+
 _TEMPLATE_LOCK = threading.Lock()
 _TEMPLATE_REPO = None
 

@@ -4,7 +4,7 @@
 import { View, div } from "gpui-kit";
 import { InputState, TextareaState, EditorState, ScrollHandle, VirtualListScrollHandle, TextView, h_flex, v_flex, Popup } from "gpui-base";
 import {
-  appHome, checking, closeOverlay, exec, focused, knownAgents, layout, nextCommand, notify,
+  appHome, checking, closeOverlay, exec, focused, home, knownAgents, layout, nextCommand, notify,
   openOverlay, pickFolder, playSound, props, run, setShared, shared, spaces, terminals,
   watchFolder, writeTextFile,
 } from "herdr";
@@ -85,7 +85,7 @@ export default class Fabric extends View {
     this.timelineAll = false;
     this.overlayId = props()?.overlay ?? null;
     this.dir = `${appHome()}/data/fabric`;
-    this.fab = `${appHome()}/fabric/fab`;
+    this.fab = `${home()}/.local/bin/heddle`;
 
     this.index = null;
     this.ready = false;

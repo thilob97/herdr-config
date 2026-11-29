@@ -8,7 +8,7 @@ import types
 from unittest import mock
 
 from fabric.fablib import store, tick
-from fabric.tests.support import FAB, FabricCase
+from fabric.tests.support import FAB, FabricCase, program_path
 
 MINUTE = 60 * 1000
 
@@ -857,7 +857,7 @@ class TickCase(FabricCase):
         self.assertEqual(data["StartInterval"], 60)
         self.assertFalse(data["RunAtLoad"])
         self.assertEqual(data["ProgramArguments"][1:], ["tick"])
-        self.assertTrue(data["ProgramArguments"][0].endswith("/fabric/fab"))
+        self.assertEqual(data["ProgramArguments"][0], program_path())
         self.assertTrue(os.path.isabs(data["ProgramArguments"][0]))
         plist_env = data["EnvironmentVariables"]
         self.assertEqual(plist_env["FAB_HOME"], self.standard_home())

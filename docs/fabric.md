@@ -7,7 +7,7 @@ Konzept: `docs/concept.md`. Wer davon abweicht, ändert zuerst diese Datei.
 
 | Was | Pfad | Git |
 |---|---|---|
-| CLI | `fabric/fab` (ausführbar, Python 3, nur stdlib), Module in `fabric/fablib/` | getrackt |
+| CLI | `heddle` (Go, Repo `thilob97/heddle`), installiert als `~/.local/bin/heddle`; `~/.local/bin/fab` zeigt darauf. Die Python-CLI `fabric/fab` (Module in `fabric/fablib/`) bleibt bis zur Umbenennung Referenz und Weitergabe-Ziel für argparse-Hilfe | getrackt |
 | CLI-Tests | `fabric/tests/test_*.py` — `python3 -m unittest discover -s fabric/tests -t .` | getrackt |
 | Roster, Prompts, Vorlagen | SQLite (`config.roster`, `prompts`, `templates` in `$FAB_HOME/fabric.db`); bearbeiten über `fab team/blueprint/prompt/template …` oder das Fenster | nicht in Git |
 | Mod | `mods/fabric/` (ein Mod, mehrere Ansichten) | getrackt |
@@ -19,7 +19,7 @@ Konzept: `docs/concept.md`. Wer davon abweicht, ändert zuerst diese Datei.
 | Orchestrator-Arbeitsordner | `~/.herdr/fabric-orchestrator/` (bekommt `AGENTS.md` aus dem Prompt `prompts/orchestrator.md` in SQLite bei jedem Start) | — |
 | launchd-Agent `fab tick` (macOS) | `~/Library/LaunchAgents/de.herdr.fabric.tick.plist`; legt der erste `fab`-Aufruf idempotent an, `FAB_TICK_AUTOSTART=0` schaltet ab, `FAB_LAUNCH_AGENTS_DIR` lenkt das Verzeichnis um; der Auftrag trägt immer das Standard-Home und ist nicht an ein abweichendes `FAB_HOME` gebunden | — |
 
-`fab` findet seinen Code über den eigenen Pfad (Symlink `~/.local/bin/fab` → `fabric/fab` ist erlaubt). Der Mod ruft immer den absoluten Pfad `${appHome()}/fabric/fab` auf.
+Live läuft nur ein installierter heddle-Release (`make install` im heddle-Repo, sauberer Stand mit Tag). launchd-Wächter, `autopilot start` und Workflow-`fab`-Aktionen zeigen auf das laufende heddle. Die Mods rufen immer `${home()}/.local/bin/heddle` auf.
 
 ## 2. Daten (`$FAB_HOME`)
 
@@ -519,7 +519,7 @@ Ein einziger Mod, mehrfach im Layout, Ansicht über `props().view`:
 
 - Der Mod liest die Lesemodelle direkt aus `fabric.db` (`exec /usr/bin/sqlite3 -json`, `PRAGMA query_only=ON`, Schlüssel `index` und `ticket:<ID>`) und pollt `meta.rev`; ohne Änderung lädt er nichts neu.
 - Solange der Inbox-Block existiert (Layout `fabric`), ruft der Mod jede Minute `fab tick` auf (Abschnitt 4b); ein laufender Tick blockiert keinen zweiten. Board- und Ticket-Karten zeigen bei `stall` „stockt seit …“ mit dem Grund als Tooltip.
-- Geschrieben wird nur über `exec("${appHome()}/fabric/fab", […])`. Der Mod schreibt nie selbst in Ticket-Dateien.
+- Geschrieben wird nur über `exec("${home()}/.local/bin/heddle", […])`. Der Mod schreibt nie selbst in Ticket-Dateien.
 - Gemeinsamer Zustand: `shared("fabric.selected")` (gewähltes Ticket).
 - Aufbau: `main.js` (View, verteilt nach `view`), `model.js` (reine Logik ohne herdr-/gpui-Importe: Gruppieren, Kürzel, Zeitformat, Erwähnungen markieren, Zeitverlauf-Feed: Tagesgruppen und Ereignissätze), `ui.js` (Token und Bausteine), `views/*.js`. `model.js` hat node-Tests.
 - Texte deutsch. Farben nur über `theme()`. Status- und Stufenwörter stehen genau einmal in `model.js`.
