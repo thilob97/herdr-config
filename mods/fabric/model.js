@@ -600,6 +600,17 @@ export function imageRefs(text) {
   return refs;
 }
 
+/** `image()` lädt nur aus dem App-Verzeichnis. Ein absoluter Pfad darunter wird
+ *  app-relativ (z. B. `data/heddle-cache/…`); Pfade außerhalb sind Datei-Links
+ *  und liefern einen leeren Bildpfad. Relative Pfade bleiben unverändert. */
+export function appImagePath(path, appRoot) {
+  const root = String(appRoot ?? "").replace(/\/+$/, "");
+  const value = String(path ?? "");
+  if (!root || !value) return "";
+  if (value.startsWith(`${root}/`)) return value.slice(root.length + 1);
+  return value.startsWith("/") ? "" : value;
+}
+
 /** Bild-Markdown durch seinen Alt-Text ersetzen; leerer Alt-Text entfernt den Verweis. */
 export function stripImages(text) {
   return String(text ?? "").replace(IMAGE_MARKDOWN, "$1");

@@ -761,11 +761,21 @@ test("Erwähnungen wirken auch neben Links und Bildverweisen", async () => {
 
 test("Bildverweise: absolute Cache-Pfade, Alt-Text, kein Dedupe, Anhang einfügen", async () => {
   const {
-    IMAGE_TYPES, IMAGE_HINT, isImagePath, imageRefs, stripImages, insertAttachment,
+    IMAGE_TYPES, IMAGE_HINT, isImagePath, imageRefs, appImagePath, stripImages, insertAttachment,
   } = await import("../model.js");
 
   assert.deepEqual(IMAGE_TYPES, ["png", "jpg", "jpeg", "gif", "webp"]);
   assert.equal(IMAGE_HINT, "png, jpg, jpeg, gif, webp");
+
+  const root = "/Users/x/.config/herdr-app";
+  assert.equal(appImagePath(`${root}/data/heddle-cache/T-1/plan.png`, root),
+    "data/heddle-cache/T-1/plan.png", "unter appHome wird app-relativ");
+  assert.equal(appImagePath("/Users/x/.local/share/heddle/cache/attachments/T-1/plan.png", root),
+    "", "außerhalb von appHome bleibt Datei-Link");
+  assert.equal(appImagePath("data/heddle-cache/T-1/plan.png", root),
+    "data/heddle-cache/T-1/plan.png", "relative Pfade bleiben");
+  assert.equal(appImagePath(`${root}`, root), "", "die Wurzel selbst ist kein Bild");
+  assert.equal(appImagePath("", root), "");
 
   assert.equal(isImagePath("/Users/x/.local/share/heddle/cache/attachments/T-1/plan.PNG"), true);
   assert.equal(isImagePath("bild.webp?raw=1#oben"), true);

@@ -121,6 +121,8 @@ function body(app, cx, t, ticket) {
   const dirty = app.bodyEditor ? model.isDirty(app.bodyEditor.value(), app.bodySaved) : false;
   const images = ticket.body
     ? model.imageRefs(ticket.body)
+      .map((entry) => ({ ...entry, path: appImagePath(entry.path) }))
+      .filter((entry) => entry.path)
     : [];
   const toolbar = h_flex()
     .flex_none()
@@ -206,14 +208,9 @@ function proofName(proof) {
   return proof?.name || String(proof?.path ?? "").split("/").pop() || "Nachweis";
 }
 
-/** `image()` löst Pfade im App-Verzeichnis auf; Anhänge liegen absolut unter
- *  `$HEDDLE_HOME/cache/attachments/…` und bleiben unverändert. */
+/** App-relative Bildpfade für `image()`; außerhalb des App-Verzeichnisses leer. */
 function appImagePath(path) {
-  const root = String(appHome() ?? "").replace(/\/+$/, "");
-  const value = String(path ?? "");
-  if (!value) return "";
-  if (root && value.startsWith(`${root}/`)) return value.slice(root.length + 1);
-  return value;
+  return model.appImagePath(path, appHome());
 }
 
 function changesFiles(app, cx, t, data) {
@@ -406,7 +403,9 @@ function historyRow(app, cx, t, row, index, cards = []) {
       .child(div().text_size(T.xs).text_color(t.dim).child(model.wakeLine(row.event)));
   }
   const comment = row.comment;
-  const images = model.imageRefs(comment.text ?? "");
+  const images = model.imageRefs(comment.text ?? "")
+    .map((entry) => ({ ...entry, path: appImagePath(entry.path) }))
+    .filter((entry) => entry.path);
   const hint = model.commentDecisionHint(comment, cards);
   return v_flex()
     .id(`fabric-entry-${comment.n ?? index}`)

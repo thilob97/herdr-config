@@ -8,9 +8,10 @@
 !/layouts/
 !/mods/
 !/docs/
-!/fabric/
 !/.fabric/
 !/.fabric/verify.sh
+# Anhang-Cache des CLI (data/ ist durch /* bereits ignoriert)
+/data/heddle-cache/
 /layouts/.state/
 
 # Von Herdr ausgeliefert, wird bei jedem Start ueberschrieben
