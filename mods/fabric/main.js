@@ -99,6 +99,7 @@ export default class Fabric extends View {
     this.menu = null;
     this.modal = null;
     this.imageOpen = null;
+    this.attachmentPaths = new Map();
     this.newOpen = false;
     this.inboxFilter = "all";
     this.autopilotOpen = false;
@@ -819,6 +820,7 @@ export default class Fabric extends View {
       this.bodyFor = null;
       this.ticketFor = null;
       this.ticketRev = undefined;
+      this.attachmentPaths = new Map();
       return had;
     }
     if (this.ticketFor === id && this.ticketRev === this.dataRev && this.ticket) return false;
@@ -840,6 +842,7 @@ export default class Fabric extends View {
     try {
       this.ticket = JSON.parse(text);
       this.ticketError = null;
+      this.attachmentPaths = model.attachmentPaths(this.ticket);
       if (this.bodyFor !== id) {
         this.bodyFor = id;
         this.bodySaved = this.ticket.body ?? "";
@@ -3424,6 +3427,12 @@ export default class Fabric extends View {
     if (!text) return;
     cx.write_to_clipboard(String(text));
     notify({ title: "Fabric", body: label, level: "success" });
+  }
+
+  /** Alte relative Bildverweise auf den absoluten Cache-Pfad des Tickets abbilden. */
+  imagePath(path) {
+    const value = String(path ?? "");
+    return value ? this.attachmentPaths.get(value) ?? value : "";
   }
 
   openImage(image) {

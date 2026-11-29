@@ -807,6 +807,39 @@ test("Bildverweise: absolute Cache-Pfade, Alt-Text, kein Dedupe, Anhang einfüge
     { text: "X", caret: 1 }, "Bereich wird beschnitten");
 });
 
+test("alte Anhangspfade beider Formen zeigen auf den cache_path des Tickets", async () => {
+  const { attachmentPaths, appImagePath } = await import("../model.js");
+  const root = "/Users/x/.config/herdr-app";
+  const ticket = {
+    id: "T-12",
+    attachments: [
+      {
+        name: "bild.png", position: 1,
+        path: "data/fabric/attachments/T-12/bild.png",
+        cache_path: `${root}/data/heddle-cache/T-12/1-bild.png`,
+      },
+      {
+        name: "plan.png",
+        cache_path: `${root}/data/heddle-cache/T-12/2-plan.png`,
+      },
+      { name: "ohne-cache.png", path: "data/fabric/attachments/T-12/ohne-cache.png" },
+    ],
+  };
+  const map = attachmentPaths(ticket);
+  const first = `${root}/data/heddle-cache/T-12/1-bild.png`;
+  assert.equal(map.get("data/fabric/attachments/T-12/bild.png"), first, "alter Body-Verweis");
+  assert.equal(map.get("data/fabric/cache/attachments/T-12/1-bild.png"), first, "alter Cache-Verweis");
+  assert.equal(map.get("data/fabric/attachments/T-12/plan.png"),
+    `${root}/data/heddle-cache/T-12/2-plan.png`, "Dateiname ohne Position");
+  assert.equal(map.get("data/fabric/cache/attachments/T-12/2-plan.png"),
+    `${root}/data/heddle-cache/T-12/2-plan.png`, "Position aus dem Cache-Namen");
+  assert.equal(appImagePath(map.get("data/fabric/attachments/T-12/bild.png"), root),
+    "data/heddle-cache/T-12/1-bild.png", "danach app-relativ");
+  assert.equal(map.has("data/fabric/attachments/T-12/ohne-cache.png"), false);
+  assert.equal(map.has("data/fabric/attachments/T-13/bild.png"), false, "Ticket-ID zählt");
+  assert.deepEqual([...attachmentPaths(null)], []);
+});
+
 // ---------- Flags ----------
 
 test("Flags werden nach Shell-Regeln zerlegt und wieder zusammengesetzt", async () => {

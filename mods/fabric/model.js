@@ -600,6 +600,31 @@ export function imageRefs(text) {
   return refs;
 }
 
+/** Alte relative Bildverweise auf den absoluten `cache_path` des Lesemodells
+ *  abbilden: `data/fabric/attachments/<ID>/<name>` (Body/Verlauf) und
+ *  `data/fabric/cache/attachments/<ID>/<position>-<name>` (frühere Cache-Links).
+ *  Neue Verweise zeigen bereits auf den absoluten Cache-Pfad. */
+export function attachmentPaths(ticket) {
+  const map = new Map();
+  const id = String(ticket?.id ?? "").trim();
+  if (!id) return map;
+  for (const item of ticket?.attachments ?? []) {
+    const cache = String(item?.cache_path ?? "").trim();
+    if (!cache) continue;
+    const name = String(item?.name ?? "").trim();
+    const path = String(item?.path ?? "").trim();
+    if (path) map.set(path, cache);
+    if (name) map.set(`data/fabric/attachments/${id}/${name}`, cache);
+    const base = cache.split("/").pop();
+    if (base) map.set(`data/fabric/cache/attachments/${id}/${base}`, cache);
+    const position = Number(item?.position);
+    if (name && Number.isFinite(position) && position > 0) {
+      map.set(`data/fabric/cache/attachments/${id}/${position}-${name}`, cache);
+    }
+  }
+  return map;
+}
+
 /** `image()` lädt nur aus dem App-Verzeichnis. Ein absoluter Pfad darunter wird
  *  app-relativ (z. B. `data/heddle-cache/…`); Pfade außerhalb sind Datei-Links
  *  und liefern einen leeren Bildpfad. Relative Pfade bleiben unverändert. */
