@@ -40,7 +40,7 @@ test("reine Shell ohne Status bleibt neben dem freien Agenten sichtbar", () => {
   assert.deepEqual(visibleAgents(list, snapshot, "fabric"), [{ address: "shell" }]);
 });
 
-test("im Layout board bleibt der freie Agent sichtbar, Fab-Terminals bleiben draußen", () => {
+test("im Layout board bleibt der freie Agent sichtbar, Fabric-Terminals bleiben draußen", () => {
   const free = {
     address: "t7q",
     name: "orchestrator",

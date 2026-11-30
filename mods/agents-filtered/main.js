@@ -1,5 +1,5 @@
 // Agents in grouped or priority views; parents take their most urgent sub-agent's place.
-// Clone of Herdr's shipped mods/agents for layouts/fabric.json: Fab terminals
+// Clone of Herdr's shipped mods/agents for layouts/fabric.json: Fabric terminals
 // (and their sub-agents) stay out of this list; the fabric sidebar shows them.
 
 import { View, div, image, svg } from "gpui-kit";

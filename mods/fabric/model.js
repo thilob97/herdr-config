@@ -2233,7 +2233,7 @@ export function verifyTemplate() {
     "",
     "# Prüfungen dieses Repos. Exit 0 heißt grün.",
     "# Beispiel:",
-    "# python3 -m unittest",
+    "# heddle verify",
     "",
   ].join("\n");
 }
@@ -3117,7 +3117,7 @@ export function flowPlaceholders(definition, nodeId) {
   return result;
 }
 
-/** Ganzzahl wie Pythons `int()`; `null`, wenn der Wert nicht passt. */
+/** Ganzzahliger Wert; `null`, wenn der Wert nicht passt. */
 function flowIntValue(value) {
   if (typeof value === "number") return Number.isFinite(value) ? Math.trunc(value) : null;
   if (typeof value === "boolean") return value ? 1 : 0;
@@ -3676,7 +3676,7 @@ export function commandDefaults(entry, { ticket = "" } = {}) {
 }
 
 /** argv für `heddle`: Pfad, Optionen und Schalter, dann `--` und die Positionsargumente.
- *  Dieselbe Form prüft fabric/tests/test_cli.py für jeden Befehl. Fehlende
+ *  Dieselbe Form gilt für jeden Befehl der CLI. Fehlende
  *  Pflichtangaben stehen in `missing`; dann gibt es kein argv. */
 export function commandArgv(entry, values = {}) {
   const options = [];

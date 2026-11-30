@@ -4,21 +4,31 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
-python3 - <<'PY'
-import json
-import subprocess
-import sys
+node - <<'JS'
+const fs = require("node:fs");
+const { spawnSync } = require("node:child_process");
 
-with open(".fabric/pipeline.json", encoding="utf-8") as fh:
-    steps = json.load(fh).get("steps", [])
+let data;
+try {
+  data = JSON.parse(fs.readFileSync(".fabric/pipeline.json", "utf8"));
+} catch (err) {
+  console.error(`Ungültige .fabric/pipeline.json: ${err.message}`);
+  process.exit(1);
+}
 
-for step in steps:
-    name = step.get("name")
-    command = step.get("run")
-    if not isinstance(name, str) or not name.strip() or not isinstance(command, str) or not command.strip():
-        sys.exit("Ungültiger Schritt in .fabric/pipeline.json: %r" % (step,))
-    print("==> %s" % name, flush=True)
-    code = subprocess.run(["sh", "-c", command], cwd=".").returncode
-    if code != 0:
-        sys.exit(code)
-PY
+for (const step of Array.isArray(data.steps) ? data.steps : []) {
+  const name = step?.name;
+  const command = step?.run;
+  if (typeof name !== "string" || !name.trim() || typeof command !== "string" || !command.trim()) {
+    console.error(`Ungültiger Schritt in .fabric/pipeline.json: ${JSON.stringify(step)}`);
+    process.exit(1);
+  }
+  console.log(`==> ${name}`);
+  const result = spawnSync("sh", ["-c", command], { cwd: ".", stdio: "inherit" });
+  if (result.error) {
+    console.error(result.error.message);
+    process.exit(1);
+  }
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}
+JS
