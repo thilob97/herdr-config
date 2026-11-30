@@ -49,3 +49,7 @@
 /mods/*/jsconfig.json
 /**/__pycache__/
 /.fabric/evidence/
+/mods/fabric
+/mods/fabric-sidebar
+/mods/fabric-toast
+/mods/agents-filtered
